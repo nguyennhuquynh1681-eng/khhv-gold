@@ -1,0 +1,6 @@
+{
+  "name": "Smart UniChoice – Nhật ký quá trình ra quyết định",
+  "description": "Ứng dụng nhật ký hỗ trợ học sinh THPT ghi lại, theo dõi và phân tích quá trình lựa chọn trường, ngành và phương thức xét tuyển đại học phục vụ nghiên cứu khoa học kỹ thuật về tình trạng quá tải lựa chọn.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
