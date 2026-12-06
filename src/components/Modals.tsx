@@ -282,8 +282,6 @@ export const OptionModal: React.FC<{
   const [startDate, setStartDate] = useState(initial?.startDate || todayISO());
   const [status, setStatus] = useState<OptionStatus>(initial?.status || 'considering');
   const [reason, setReason] = useState(initial?.reason || '');
-  const [pros, setPros] = useState(initial?.pros || '');
-  const [cons, setCons] = useState(initial?.cons || '');
   const [interest, setInterest] = useState(initial?.interest || 3);
   const [fit, setFit] = useState(initial?.fit || 3);
   const [error, setError] = useState('');
@@ -313,8 +311,8 @@ export const OptionModal: React.FC<{
           strengthTags,
           startDate: startDate || initial.startDate,
           reason: reason.trim(),
-          pros: pros.trim(),
-          cons: cons.trim(),
+          pros: initial.pros || '',
+          cons: initial.cons || '',
           interest,
           fit,
           scores: { ...initial.scores, interest, fit },
@@ -333,8 +331,8 @@ export const OptionModal: React.FC<{
           benchmarkScore: Math.min(30, Math.max(0, Number(benchmarkScore) || 24)),
           strengthTags,
           reason: reason.trim(),
-          pros: pros.trim(),
-          cons: cons.trim(),
+          pros: '',
+          cons: '',
           interest,
           fit,
           status,
@@ -508,26 +506,6 @@ export const OptionModal: React.FC<{
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-stone-800">Ưu điểm</label>
-              <textarea
-                rows={2}
-                value={pros}
-                onChange={(e) => setPros(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-stone-800">Hạn chế</label>
-              <textarea
-                rows={2}
-                value={cons}
-                onChange={(e) => setCons(e.target.value)}
                 className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
               />
             </div>

@@ -5,12 +5,20 @@ import {
   AdmissionOption,
   AnalyticsSummary,
   AppState,
+  BEHAVIORAL_TEST_QUESTIONS,
+  BehavioralDimensionKey,
+  BehavioralTestResult,
   CRITERIA_LIST,
   ChangeEventItem,
+  MOET_ADMISSION_METHODS,
   OptionRecommendation,
+  OverloadAssessment,
+  OverloadComponentScore,
+  OverloadLevel,
   STATUS_META,
   StudentAccount,
   StudentProfile,
+  SupportAction,
 } from '../types/unichoice';
 
 export const STORAGE_KEY = 'smart_unichoice_state_v1';
@@ -119,6 +127,24 @@ export function createDefaultData(): AppState {
       anonymizeInReport: false,
     },
     academicProfile: createDefaultAcademicProfile(),
+    interestedMethodCodes: ['100', '402', '409', '200'],
+    testResults: [
+      scoreBehavioralTest(
+        {
+          q1: 4,
+          q2: 4,
+          q3: 4,
+          q4: 3,
+          q5: 4,
+          q6: 4,
+          q7: 3,
+          q8: 3,
+          q9: 3,
+          q10: 4,
+        },
+        d2
+      ),
+    ],
     criteriaConfig: {
       customLabel: 'Môi trường câu lạc bộ & hoạt động sinh viên',
       weights: {
@@ -445,6 +471,24 @@ export function createSecondSampleData(): AppState {
       strengths: ['Giao tiếp & Ngoại ngữ', 'Ngôn ngữ & Viết lách', 'Sáng tạo & Thiết kế'],
       customStrength: '',
     },
+    interestedMethodCodes: ['200', '100'],
+    testResults: [
+      scoreBehavioralTest(
+        {
+          q1: 2,
+          q2: 2,
+          q3: 2,
+          q4: 2,
+          q5: 2,
+          q6: 2,
+          q7: 2,
+          q8: 2,
+          q9: 2,
+          q10: 1,
+        },
+        d3
+      ),
+    ],
     criteriaConfig: {
       customLabel: 'Cơ hội thực tập truyền thông',
       weights: {
@@ -594,6 +638,8 @@ export function createEmptyAccountState(profile: Partial<StudentProfile>): AppSt
       strengths: [],
       customStrength: '',
     },
+    interestedMethodCodes: [],
+    testResults: [],
     criteriaConfig: baseCriteria,
     options: [],
     journals: [],
@@ -637,6 +683,10 @@ export function normalizeAppState(parsed: AppState): AppState {
           scores: { ...def.academicProfile.scores, ...(parsed.academicProfile.scores || {}) },
         }
       : def.academicProfile,
+    interestedMethodCodes: Array.isArray(parsed.interestedMethodCodes)
+      ? parsed.interestedMethodCodes
+      : def.interestedMethodCodes,
+    testResults: Array.isArray(parsed.testResults) ? parsed.testResults : [],
     options: migratedOptions,
     activities: Array.isArray(parsed.activities) ? parsed.activities : [],
     selectedCompareIds: Array.isArray(parsed.selectedCompareIds) ? parsed.selectedCompareIds : [],
@@ -803,6 +853,356 @@ export function evaluateOptionRecommendations(state: AppState): OptionRecommenda
     .sort((a, b) => b.totalMatchScore - a.totalMatchScore);
 }
 
+export function scoreBehavioralTest(
+  answers: Record<string, number>,
+  date: string = todayISO()
+): BehavioralTestResult {
+  const maxScore = BEHAVIORAL_TEST_QUESTIONS.length * 5;
+  const minScore = BEHAVIORAL_TEST_QUESTIONS.length;
+  const rawScore = BEHAVIORAL_TEST_QUESTIONS.reduce(
+    (sum, q) => sum + (Number(answers[q.id]) || 1),
+    0
+  );
+  const percentage = Math.round(((rawScore - minScore) / (maxScore - minScore)) * 100);
+
+  const dimTotals: Record<BehavioralDimensionKey, { sum: number; count: number }> = {
+    infoLoad: { sum: 0, count: 0 },
+    paralysis: { sum: 0, count: 0 },
+    regret: { sum: 0, count: 0 },
+    stress: { sum: 0, count: 0 },
+  };
+  BEHAVIORAL_TEST_QUESTIONS.forEach((q) => {
+    dimTotals[q.dimension].sum += Number(answers[q.id]) || 1;
+    dimTotals[q.dimension].count += 1;
+  });
+
+  const dimensions: Record<BehavioralDimensionKey, number> = {
+    infoLoad: Math.round(
+      (((dimTotals.infoLoad.sum / dimTotals.infoLoad.count) - 1) / 4) * 100
+    ),
+    paralysis: Math.round(
+      (((dimTotals.paralysis.sum / dimTotals.paralysis.count) - 1) / 4) * 100
+    ),
+    regret: Math.round(
+      (((dimTotals.regret.sum / dimTotals.regret.count) - 1) / 4) * 100
+    ),
+    stress: Math.round(
+      (((dimTotals.stress.sum / dimTotals.stress.count) - 1) / 4) * 100
+    ),
+  };
+
+  let level: BehavioralTestResult['level'] = 'low';
+  let levelLabel = 'Ổn định – Ít biểu hiện quá tải';
+  let summary =
+    'Tâm lý ra quyết định của bạn hiện khá vững vàng, chưa xuất hiện dấu hiệu choáng ngợp hay trì hoãn đáng lo ngại.';
+
+  if (percentage >= 75) {
+    level = 'high';
+    levelLabel = 'Quá tải mức Cao – Cần được hỗ trợ';
+    summary =
+      'Bạn đang chịu áp lực lớn từ lượng thông tin, số phương thức xét tuyển và nỗi sợ chọn sai. Nên tạm dừng tìm thêm lựa chọn mới và trao đổi sớm với thầy cô hoặc gia đình.';
+  } else if (percentage >= 55) {
+    level = 'moderate';
+    levelLabel = 'Quá tải mức Trung bình – Nên điều chỉnh';
+    summary =
+      'Đã xuất hiện rõ tình trạng phân tán sự chú ý và dao động giữa các lựa chọn. Bạn nên tinh gọn danh sách xuống tối đa 2–3 phương thức và 3 nguyện vọng trọng tâm.';
+  } else if (percentage >= 30) {
+    level = 'mild';
+    levelLabel = 'Chớm phân tâm – Dấu hiệu do dự nhẹ';
+    summary =
+      'Bạn có vài khoảnh khắc băn khoăn khi so sánh nhiều nguồn thông tin nhưng vẫn kiểm soát được hướng đi chính.';
+  }
+
+  const recommendations: string[] = [];
+  if (dimensions.infoLoad >= 60) {
+    recommendations.push(
+      'Ngưng đọc thêm bài phân tích rời rạc trên mạng trong 48 giờ; chỉ bám sát đề án chính thức và chọn tối đa 2–3 phương thức xét tuyển.'
+    );
+  }
+  if (dimensions.paralysis >= 60) {
+    recommendations.push(
+      'Áp dụng quy tắc 3–1: giữ lại tối đa 3 ngành ưu tiên và chọn 1 ngành chắc chắn nhất làm điểm tựa trước khi xét tiếp.'
+    );
+  }
+  if (dimensions.regret >= 60) {
+    recommendations.push(
+      'Khi muốn quay lại ngành đã loại, hãy đọc lại lý do bạn từng loại bỏ trong Nhật ký để tránh vòng lặp hối tiếc.'
+    );
+  }
+  if (dimensions.stress >= 60) {
+    recommendations.push(
+      'Chia sẻ ngay bảng tóm tắt hành trình với giáo viên chủ nhiệm, thầy cô tư vấn hướng nghiệp hoặc bố mẹ để cùng gỡ rối áp lực.'
+    );
+  }
+  if (recommendations.length === 0) {
+    recommendations.push(
+      'Duy trì viết nhật ký định kỳ mỗi tuần và chỉ giữ các phương thức xét tuyển thực sự phù hợp với năng lực hiện tại.'
+    );
+  }
+
+  return {
+    id: `tst-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    date,
+    answers: { ...answers },
+    rawScore,
+    maxScore,
+    percentage,
+    level,
+    levelLabel,
+    dimensions,
+    summary,
+    recommendations,
+  };
+}
+
+export function computeOverloadAssessment(
+  state: AppState,
+  metrics: {
+    consideringCount: number;
+    decidedCount: number;
+    uniqueUniversities: number;
+    uniqueMethods: number;
+    interestedMethodsCount: number;
+    totalStatusChanges: number;
+    returnedFromEliminated: number;
+    changedAfterDecided: number;
+    currentConfidence: number;
+    currentConfusion: number;
+    avgConfidence: number;
+    avgConfusion: number;
+    journeyDays: number;
+    totalThinkingMinutes: number;
+    journalCount: number;
+    latestTestResult: BehavioralTestResult | null;
+  }
+): OverloadAssessment {
+  // 1. Phân tán phương án & phương thức (0-25đ)
+  let optionPts = 0;
+  if (metrics.consideringCount >= 6) optionPts = 12;
+  else if (metrics.consideringCount === 5) optionPts = 9;
+  else if (metrics.consideringCount === 4) optionPts = 6;
+  else if (metrics.consideringCount === 3) optionPts = 3;
+
+  if (metrics.uniqueUniversities >= 4) optionPts += 2;
+
+  const effectiveMethodCount = Math.max(metrics.interestedMethodsCount, metrics.uniqueMethods);
+  let methodPts = 0;
+  if (effectiveMethodCount >= 5) methodPts = 10;
+  else if (effectiveMethodCount === 4) methodPts = 8;
+  else if (effectiveMethodCount === 3) methodPts = 4;
+  else if (effectiveMethodCount === 2) methodPts = 1;
+
+  const highLoadMethodCodes = new Set(['401', '402', '405', '409']);
+  const highLoadSelected = (state.interestedMethodCodes || []).filter((c) =>
+    highLoadMethodCodes.has(c)
+  ).length;
+  if (highLoadSelected >= 2) methodPts += 2;
+
+  const dispersionScore = Math.min(25, optionPts + methodPts);
+
+  // 2. Độ dao động & trì hoãn quyết định (0-20đ)
+  let changePts = 0;
+  if (metrics.totalStatusChanges >= 5) changePts = 8;
+  else if (metrics.totalStatusChanges >= 3) changePts = 5;
+  else if (metrics.totalStatusChanges >= 1) changePts = 2;
+
+  const revisitPts = metrics.returnedFromEliminated >= 2 ? 6 : metrics.returnedFromEliminated === 1 ? 4 : 0;
+  const afterDecidedPts = metrics.changedAfterDecided >= 1 ? 4 : 0;
+  const stallPts =
+    metrics.journeyDays >= 14 && metrics.decidedCount === 0 && metrics.consideringCount >= 4 ? 2 : 0;
+  const oscillationScore = Math.min(20, changePts + revisitPts + afterDecidedPts + stallPts);
+
+  // 3. Gánh nặng tâm lý từ Nhật ký (0-25đ)
+  let moodScore = 0;
+  if (metrics.journalCount > 0) {
+    const confusionPts =
+      ((Math.max(1, metrics.avgConfusion) - 1) / 4) * 8 +
+      ((Math.max(1, metrics.currentConfusion) - 1) / 4) * 7;
+    const confidencePenalty =
+      (metrics.currentConfidence > 0 && metrics.currentConfidence <= 2
+        ? 7
+        : metrics.currentConfidence === 3
+        ? 3
+        : 0) +
+      (metrics.avgConfidence > 0 && metrics.avgConfidence < 3
+        ? (3 - metrics.avgConfidence) * 2
+        : 0);
+    moodScore = Math.min(25, Math.round(confusionPts + confidencePenalty));
+  }
+
+  // 4. Áp lực thời gian tìm hiểu (0-10đ)
+  let timeScore = 0;
+  if (metrics.decidedCount === 0) {
+    if (metrics.totalThinkingMinutes >= 240) timeScore = 8;
+    else if (metrics.totalThinkingMinutes >= 150) timeScore = 5;
+    else if (metrics.totalThinkingMinutes >= 90) timeScore = 3;
+    if (metrics.journeyDays >= 21 && metrics.consideringCount >= 3) {
+      timeScore += 2;
+    }
+  } else if (metrics.totalThinkingMinutes >= 300) {
+    timeScore = 3;
+  }
+  timeScore = Math.min(10, timeScore);
+
+  // 5. Kết quả Test hành vi (0-20đ)
+  const hasTestResult = Boolean(metrics.latestTestResult);
+  const testRaw20 = metrics.latestTestResult
+    ? Math.round((metrics.latestTestResult.percentage / 100) * 20)
+    : 0;
+
+  const base80 = dispersionScore + oscillationScore + moodScore + timeScore;
+  const totalScore = hasTestResult
+    ? Math.min(100, Math.round(base80 + testRaw20))
+    : Math.min(100, Math.round((base80 / 80) * 100));
+
+  let level: OverloadLevel = 'stable';
+  let levelLabel = 'Ổn định – Kiểm soát tốt';
+  let needsSupport = false;
+  let headline = 'Quá trình cân nhắc đang ở nhịp độ an toàn.';
+  let explanation =
+    'Số lượng lựa chọn và phương thức xét tuyển đang gọn gàng, mức độ phân vân chưa có dấu hiệu quá tải.';
+
+  if (totalScore >= 75) {
+    level = 'high';
+    levelLabel = 'Quá tải mức Cao – Cần hỗ trợ ngay';
+    needsSupport = true;
+    headline = 'Cảnh báo: Bạn đang có biểu hiện quá tải lựa chọn rõ rệt và cần được hỗ trợ.';
+    explanation =
+      'Sự kết hợp giữa nhiều phương án/phương thức xét tuyển, mức phân vân cao và áp lực tâm lý đang khiến việc ra quyết định trở nên nặng nề.';
+  } else if (totalScore >= 55) {
+    level = 'moderate';
+    levelLabel = 'Quá tải mức Trung bình – Cần thu gọn & hỗ trợ';
+    needsSupport = true;
+    headline = 'Bạn đang có dấu hiệu quá tải lựa chọn và nên sớm nhận hỗ trợ định hướng.';
+    explanation =
+      'Bạn đang phân tán sự chú ý vào khá nhiều hướng xét tuyển hoặc thường xuyên dao động trạng thái, dễ dẫn đến kiệt sức trước kỳ thi.';
+  } else if (totalScore >= 30) {
+    level = 'watch';
+    levelLabel = 'Chớm phân tâm – Nên rà soát lại';
+    needsSupport = false;
+    headline = 'Đã xuất hiện một vài tín hiệu phân vân nhẹ.';
+    explanation =
+      'Chưa đến mức quá tải nghiêm trọng, nhưng bạn nên chủ động rà soát để không mở rộng thêm quá nhiều phương thức xét tuyển.';
+  }
+
+  const components: OverloadComponentScore[] = [
+    {
+      id: 'dispersion',
+      label: 'Phân tán phương án & phương thức',
+      score: dispersionScore,
+      maxScore: 25,
+      detail: `${metrics.consideringCount} phương án mở · ${effectiveMethodCount} phương thức đang theo`,
+    },
+    {
+      id: 'oscillation',
+      label: 'Dao động & do dự quyết định',
+      score: oscillationScore,
+      maxScore: 20,
+      detail: `${metrics.totalStatusChanges} lần đổi trạng thái · ${metrics.returnedFromEliminated} lần quay lại phương án đã loại`,
+    },
+    {
+      id: 'mood',
+      label: 'Gánh nặng phân vân từ Nhật ký',
+      score: moodScore,
+      maxScore: 25,
+      detail:
+        metrics.journalCount > 0
+          ? `Phân vân hiện tại ${metrics.currentConfusion}/5 · Tự tin ${metrics.currentConfidence}/5`
+          : 'Chưa có bài nhật ký nào',
+    },
+    {
+      id: 'timeLoad',
+      label: 'Áp lực thời gian cân nhắc',
+      score: timeScore,
+      maxScore: 10,
+      detail: `${metrics.totalThinkingMinutes} phút suy nghĩ qua ${metrics.journeyDays} ngày`,
+    },
+    {
+      id: 'behavioralTest',
+      label: 'Điểm tự đánh giá Test hành vi',
+      score: testRaw20,
+      maxScore: 20,
+      detail: metrics.latestTestResult
+        ? `${metrics.latestTestResult.percentage}% (${metrics.latestTestResult.levelLabel})`
+        : 'Chưa thực hiện Test hành vi (tạm quy đổi từ 4 nhóm hành vi trên)',
+    },
+  ];
+
+  const supportActions: SupportAction[] = [];
+
+  if (needsSupport) {
+    supportActions.push({
+      id: 'seek-counseling',
+      priority: 'urgent',
+      title: 'Trao đổi trực tiếp với thầy cô hoặc gia đình',
+      description:
+        'Đừng tự xoay xở một mình. Hãy xuất hoặc sao chép bản tóm tắt quá tải bên dưới để cùng giáo viên chủ nhiệm, thầy cô tư vấn hướng nghiệp hoặc bố mẹ chốt lại 2–3 lựa chọn phù hợp nhất.',
+      targetPage: 'report',
+      actionLabel: 'Xem báo cáo mang đi tư vấn',
+    });
+  }
+
+  if (effectiveMethodCount >= 3 || highLoadSelected >= 2) {
+    supportActions.push({
+      id: 'trim-methods',
+      priority: effectiveMethodCount >= 4 ? 'urgent' : 'recommended',
+      title: `Tinh gọn phương thức xét tuyển (hiện chọn ${effectiveMethodCount})`,
+      description:
+        'Theo lộ trình mới của Bộ GD&ĐT, các ngành đang thu hẹp về 2–3 phương thức. Hãy giữ lại tối đa 2 phương thức phù hợp nhất với sức học (ví dụ: Mã 100 + 1 phương thức thế mạnh).',
+      targetPage: 'methods',
+      actionLabel: 'Rà soát phương thức',
+    });
+  }
+
+  if (metrics.consideringCount >= 4) {
+    supportActions.push({
+      id: 'trim-options',
+      priority: metrics.consideringCount >= 6 ? 'urgent' : 'recommended',
+      title: `Thu hẹp danh sách đang cân nhắc (${metrics.consideringCount} phương án)`,
+      description:
+        'Chuyển các phương án ít khả thi sang "Đã loại bỏ" để giải phóng tâm trí cho nhóm Ưu tiên.',
+      targetPage: 'options',
+      actionLabel: 'Lọc lại phương án',
+    });
+  }
+
+  if (!hasTestResult) {
+    supportActions.push({
+      id: 'take-test',
+      priority: 'recommended',
+      title: 'Thực hiện bài Test hành vi 10 câu',
+      description:
+        'Bài test giúp thuật toán đo chính xác mức độ choáng ngợp thông tin, trì hoãn và căng thẳng tinh thần của bạn.',
+      targetPage: 'test',
+      actionLabel: 'Làm Test hành vi',
+    });
+  }
+
+  if (supportActions.length === 0) {
+    supportActions.push({
+      id: 'keep-journal',
+      priority: 'habit',
+      title: 'Duy trì nhật ký 1–2 lần/tuần',
+      description:
+        'Tiếp tục ghi chép ngắn gọn cảm nhận sau các đợt thi thử để giữ mức tự tin ổn định và tránh thêm phương án bộc phát.',
+      targetPage: 'journal',
+      actionLabel: 'Ghi nhật ký',
+    });
+  }
+
+  return {
+    score: totalScore,
+    level,
+    levelLabel,
+    needsSupport,
+    headline,
+    explanation,
+    hasTestResult,
+    components,
+    supportActions,
+  };
+}
+
 export function computeAnalytics(state: AppState): AnalyticsSummary {
   const options = state.options;
   const sortedJournals = [...state.journals].sort((a, b) => a.date.localeCompare(b.date));
@@ -819,6 +1219,7 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
   const uniqueMethods = new Set(
     options.filter((o) => o.status !== 'eliminated').map((o) => o.method)
   ).size;
+  const interestedMethodsCount = (state.interestedMethodCodes || []).length;
 
   let totalStatusChanges = 0;
   let priorityChanges = 0;
@@ -920,41 +1321,76 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
   const highConfusionJournals = sortedJournals.filter((j) => Number(j.confusion) >= 4).length;
   const lowConfidenceJournals = sortedJournals.filter((j) => Number(j.confidence) <= 2).length;
 
+  if (interestedMethodsCount >= 4) {
+    signals.push({
+      id: 'too-many-methods',
+      indicator: `Đang quan tâm ${interestedMethodsCount} phương thức xét tuyển cùng lúc`,
+      message:
+        'Bạn đang theo đuổi khá nhiều phương thức xét tuyển song song. Hãy chọn lọc tối đa 2–3 phương thức phù hợp nhất theo lộ trình tinh gọn của Bộ GD&ĐT.',
+    });
+  }
   if (consideringCount >= 5 && journeyDays >= 14) {
     signals.push({
       id: 'many-options-long',
       indicator: `Đang cân nhắc ${consideringCount} phương án trong ${journeyDays} ngày`,
-      message: 'Bạn đang cân nhắc khá nhiều phương án. Hãy thử xác định 3 tiêu chí quan trọng nhất để thu hẹp lựa chọn.',
+      message:
+        'Bạn đang cân nhắc khá nhiều phương án. Hãy thử thu hẹp xuống tối đa 3 phương án ưu tiên để giảm tải cho bản thân.',
     });
   }
   if (totalStatusChanges >= 4 || changedAfterDecided >= 1) {
     signals.push({
       id: 'frequent-changes',
       indicator: `Có ${totalStatusChanges} lần thay đổi trạng thái phương án (${changedAfterDecided} lần thay đổi quyết định đã chốt)`,
-      message: 'Bạn đã thay đổi quyết định nhiều lần. Hãy xem lại những lý do khiến bạn thay đổi để tìm ra tiêu chí phù hợp nhất.',
+      message:
+        'Bạn đã thay đổi quyết định nhiều lần. Hãy xem lại lý do cốt lõi trong nhật ký hoặc trao đổi thêm với thầy cô tư vấn.',
     });
   }
   if (returnedFromEliminated >= 1) {
     signals.push({
       id: 'revisit-eliminated',
       indicator: `Có ${returnedFromEliminated} lần quay lại phương án đã loại bỏ`,
-      message: 'Bạn có xu hướng quay lại phương án đã loại bỏ trước đó. Bạn có thể dành thêm thời gian ghi lại những điều mình thực sự ưu tiên trước khi đưa ra quyết định.',
+      message:
+        'Bạn có xu hướng quay lại phương án đã loại bỏ trước đó. Hãy chốt rõ tiêu chí ưu tiên để tránh vòng lặp phân vân.',
     });
   }
   if ((sortedJournals.length >= 2 && highConfusionJournals >= 2) || currentConfusion >= 4) {
     signals.push({
       id: 'sustained-confusion',
       indicator: `${highConfusionJournals}/${sortedJournals.length} bài nhật ký có mức phân vân từ 4/5 trở lên (hiện tại: ${currentConfusion}/5)`,
-      message: 'Mức độ phân vân được ghi nhận ở mức cao trong nhiều lần theo dõi. Bạn có thể tạm dừng bổ sung thêm trường mới và sử dụng bảng phân tích ưu – nhược điểm để sắp xếp lại tiêu chí.',
+      message:
+        'Mức độ phân vân được ghi nhận ở mức cao trong nhiều lần theo dõi. Bạn nên tạm dừng tìm thêm trường mới và thực hiện bài Test hành vi để đánh giá kỹ hơn.',
     });
   }
   if (sortedJournals.length >= 2 && (lowConfidenceJournals >= 2 || (currentConfidence > 0 && currentConfidence <= 2))) {
     signals.push({
       id: 'low-confidence',
       indicator: `${lowConfidenceJournals}/${sortedJournals.length} bài nhật ký có mức tự tin từ 2/5 trở xuống (hiện tại: ${currentConfidence}/5)`,
-      message: 'Mức độ tự tin vào lựa chọn hiện chưa cao. Hãy thử trao đổi thêm với thầy cô hoặc gia đình về các điều kiện thực tế của bạn.',
+      message:
+        'Mức độ tự tin vào lựa chọn hiện chưa cao. Hãy chủ động nhờ thầy cô hoặc gia đình cùng rà soát năng lực và nguyện vọng.',
     });
   }
+
+  const sortedTests = [...(state.testResults || [])].sort((a, b) => b.date.localeCompare(a.date));
+  const latestTestResult = sortedTests[0] || null;
+
+  const overloadAssessment = computeOverloadAssessment(state, {
+    consideringCount,
+    decidedCount,
+    uniqueUniversities,
+    uniqueMethods,
+    interestedMethodsCount,
+    totalStatusChanges,
+    returnedFromEliminated,
+    changedAfterDecided,
+    currentConfidence,
+    currentConfusion,
+    avgConfidence,
+    avgConfusion,
+    journeyDays,
+    totalThinkingMinutes,
+    journalCount: sortedJournals.length,
+    latestTestResult,
+  });
 
   return {
     consideringCount,
@@ -963,6 +1399,7 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
     decidedCount,
     uniqueUniversities,
     uniqueMethods,
+    interestedMethodsCount,
     totalStatusChanges,
     priorityChanges,
     returnedFromEliminated,
@@ -982,7 +1419,33 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
     sortedJournals,
     changeEvents,
     signals,
+    latestTestResult,
+    overloadAssessment,
   };
+}
+
+export function buildConsultationSummaryText(state: AppState): string {
+  const a = computeAnalytics(state);
+  const ov = a.overloadAssessment;
+  const methods = MOET_ADMISSION_METHODS.filter((m) =>
+    (state.interestedMethodCodes || []).includes(m.code)
+  )
+    .map((m) => `Mã ${m.code}: ${m.shortName}`)
+    .join('; ');
+
+  return [
+    `PHIẾU TÓM TẮT NHẬN DIỆN QUÁ TẢI LỰA CHỌN – AN TÂM TUYỂN SINH`,
+    `Học sinh: ${state.profile.fullName} (${state.profile.grade} – ${state.profile.school})`,
+    `Chỉ số quá tải tổng hợp: ${ov.score}/100 (${ov.levelLabel})`,
+    `Phương án đang cân nhắc/ưu tiên: ${a.consideringCount} phương án tại ${a.uniqueUniversities} trường`,
+    `Phương thức xét tuyển quan tâm (${a.interestedMethodsCount}): ${methods || 'Chưa chọn'}`,
+    `Tâm lý nhật ký: Tự tin ${a.currentConfidence}/5 · Phân vân ${a.currentConfusion}/5`,
+    a.latestTestResult
+      ? `Test hành vi gần nhất (${formatDateVN(a.latestTestResult.date)}): ${a.latestTestResult.percentage}% (${a.latestTestResult.levelLabel})`
+      : `Test hành vi: Chưa thực hiện`,
+    `Đánh giá: ${ov.headline}`,
+    `Gợi ý hỗ trợ ưu tiên: ${ov.supportActions.map((s) => s.title).join(' | ')}`,
+  ].join('\n');
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -1000,8 +1463,11 @@ export function exportJSONReport(state: AppState): void {
   const summary = computeAnalytics(state);
   const recommendations = evaluateOptionRecommendations(state);
   const payload = {
-    ungDung: 'Smart UniChoice – Nhật ký quá trình ra quyết định',
+    ungDung: 'An Tâm Tuyển Sinh – Nhận diện & Hỗ trợ Quá tải Lựa chọn',
     ngayXuat: new Date().toISOString(),
+    danhGiaQuaTai: summary.overloadAssessment,
+    phuongThucQuanTam: state.interestedMethodCodes,
+    ketQuaTestHanhVi: state.testResults,
     thongKeTongHop: summary,
     goiYPhuHop: recommendations.map((r) => ({
       truong: r.option.university,
@@ -1014,7 +1480,7 @@ export function exportJSONReport(state: AppState): void {
     duLieuGoc: state,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-  triggerDownload(blob, `SmartUniChoice_BaoCao_${state.profile.studentCode}_${todayISO()}.json`);
+  triggerDownload(blob, `AnTamTuyenSinh_BaoCao_${state.profile.studentCode}_${todayISO()}.json`);
 }
 
 function csvCell(val: unknown): string {
@@ -1026,8 +1492,14 @@ export function exportCSVReport(state: AppState): void {
   const a = computeAnalytics(state);
   const p = state.profile;
   const lines: string[] = [];
-  lines.push(['BÁO CÁO NGHIÊN CỨU KHKT – SMART UNICHOICE'].map(csvCell).join(','));
+  lines.push(['BÁO CÁO NGHIÊN CỨU KHKT – AN TÂM TUYỂN SINH'].map(csvCell).join(','));
   lines.push(['Mã định danh', p.studentCode, 'Khối lớp', p.grade, 'Ngày xuất', todayISO()].map(csvCell).join(','));
+  lines.push('');
+  lines.push(['KẾT QUẢ THUẬT TOÁN NHẬN DIỆN QUÁ TẢI'].map(csvCell).join(','));
+  lines.push(['Điểm quá tải (0-100)', a.overloadAssessment.score].map(csvCell).join(','));
+  lines.push(['Phân loại mức độ', a.overloadAssessment.levelLabel].map(csvCell).join(','));
+  lines.push(['Cần hỗ trợ định hướng', a.overloadAssessment.needsSupport ? 'Có' : 'Chưa cần'].map(csvCell).join(','));
+  lines.push(['Phương thức xét tuyển đang quan tâm', (state.interestedMethodCodes || []).join('; ')].map(csvCell).join(','));
   lines.push('');
   lines.push(['TỔNG HỢP CHỈ SỐ HÀNH VI'].map(csvCell).join(','));
   lines.push(['Chỉ số', 'Giá trị'].map(csvCell).join(','));
@@ -1041,6 +1513,9 @@ export function exportCSVReport(state: AppState): void {
   lines.push(['Điểm phân vân trung bình (1-5)', a.avgConfusion].map(csvCell).join(','));
   lines.push(['Tổng thời gian suy nghĩ trong nhật ký (phút)', a.totalThinkingMinutes].map(csvCell).join(','));
   lines.push(['Số ngày theo dõi hành trình', a.journeyDays].map(csvCell).join(','));
+  if (a.latestTestResult) {
+    lines.push(['Điểm Test hành vi gần nhất (%)', a.latestTestResult.percentage].map(csvCell).join(','));
+  }
   lines.push('');
   lines.push(['NHẬT KÝ QUÁ TRÌNH RA QUYẾT ĐỊNH'].map(csvCell).join(','));
   lines.push(
@@ -1106,5 +1581,5 @@ export function exportCSVReport(state: AppState): void {
 
   const csvContent = '\uFEFF' + lines.join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-  triggerDownload(blob, `SmartUniChoice_DuLieu_${p.studentCode}_${todayISO()}.csv`);
+  triggerDownload(blob, `AnTamTuyenSinh_DuLieu_${p.studentCode}_${todayISO()}.csv`);
 }

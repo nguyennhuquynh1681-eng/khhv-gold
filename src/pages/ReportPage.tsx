@@ -1,6 +1,6 @@
 import React from 'react';
-import { FileSpreadsheet, FileJson, Printer, UserCheck } from 'lucide-react';
-import { AppState, STATUS_META } from '../types/unichoice';
+import { FileSpreadsheet, FileJson, Printer, UserCheck, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { AppState, MOET_ADMISSION_METHODS, STATUS_META } from '../types/unichoice';
 import {
   computeAnalytics,
   exportCSVReport,
@@ -14,16 +14,22 @@ export const ReportPage: React.FC<{
   onNotify: (msg: string) => void;
 }> = ({ state, onNotify }) => {
   const a = computeAnalytics(state);
+  const ov = a.overloadAssessment;
   const p = state.profile;
   const displayName = p.anonymizeInReport ? `Ẩn danh (${p.studentCode})` : p.fullName;
   const displaySchool = p.anonymizeInReport ? 'Đã ẩn thông tin trường' : p.school;
+  const selectedMethods = MOET_ADMISSION_METHODS.filter((m) =>
+    (state.interestedMethodCodes || []).includes(m.code)
+  );
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-stone-900">Báo cáo nghiên cứu</h2>
-          <p className="mt-0.5 text-sm text-stone-600">Tổng hợp & xuất dữ liệu phục vụ đề tài KHKT.</p>
+          <p className="mt-0.5 text-sm text-stone-600">
+            Tổng hợp đánh giá quá tải, test hành vi và xuất dữ liệu phục vụ đề tài KHKT hoặc mang đi tư vấn.
+          </p>
         </div>
 
         <div className="no-print flex flex-wrap items-center gap-2">
@@ -94,6 +100,49 @@ export const ReportPage: React.FC<{
         </div>
       </section>
 
+      {/* Kết quả thuật toán nhận diện quá tải & Phương thức xét tuyển */}
+      <section className="print-card rounded-2xl border border-amber-300 bg-amber-50/40 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
+              {ov.needsSupport ? (
+                <AlertTriangle className="h-4 w-4 text-orange-600" />
+              ) : (
+                <ShieldCheck className="h-4 w-4 text-teal-700" />
+              )}
+              Kết luận thuật toán nhận diện quá tải
+            </h3>
+            <p className="mt-1 text-sm font-bold text-stone-900">{ov.levelLabel}</p>
+            <p className="mt-0.5 text-xs text-stone-700">{ov.headline}</p>
+          </div>
+          <div className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-center">
+            <div className="text-[11px] font-semibold text-stone-500">Chỉ số quá tải</div>
+            <div className="text-2xl font-extrabold text-orange-700 tabular-nums">{ov.score}/100</div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-amber-200/70 pt-3 text-xs sm:grid-cols-2">
+          <div>
+            <span className="font-bold text-stone-800">
+              Phương thức xét tuyển quan tâm ({selectedMethods.length}):{' '}
+            </span>
+            <span className="text-stone-700">
+              {selectedMethods.length
+                ? selectedMethods.map((m) => `Mã ${m.code} (${m.shortName})`).join(', ')
+                : 'Chưa chọn'}
+            </span>
+          </div>
+          <div>
+            <span className="font-bold text-stone-800">Test hành vi gần nhất: </span>
+            <span className="text-stone-700 tabular-nums">
+              {a.latestTestResult
+                ? `${a.latestTestResult.percentage}% – ${a.latestTestResult.levelLabel} (${formatDateVN(a.latestTestResult.date)})`
+                : 'Chưa thực hiện'}
+            </span>
+          </div>
+        </div>
+      </section>
+
       {/* Bảng tổng hợp chỉ số */}
       <section className="print-card rounded-2xl border border-stone-200 bg-white p-5">
         <h3 className="mb-3 text-base font-bold text-stone-900">Chỉ số định lượng</h3>
@@ -120,9 +169,9 @@ export const ReportPage: React.FC<{
                 <td className="px-4 py-3 font-medium text-stone-700">Quy mô</td>
                 <td className="px-4 py-3">Trường & phương thức</td>
                 <td className="px-4 py-3 font-bold text-stone-900 tabular-nums">
-                  {a.uniqueUniversities} trường / {a.uniqueMethods} PT
+                  {a.uniqueUniversities} trường / {a.interestedMethodsCount} PT quan tâm
                 </td>
-                <td className="px-4 py-3 text-xs text-stone-600">Đang xem xét đồng thời</td>
+                <td className="px-4 py-3 text-xs text-stone-600">Theo mã chuẩn Bộ GD&ĐT</td>
               </tr>
               <tr>
                 <td className="px-4 py-3 font-medium text-stone-700">Dao động</td>

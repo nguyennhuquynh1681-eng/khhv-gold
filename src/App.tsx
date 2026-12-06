@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   BookOpen,
   ListChecks,
-  BarChart3,
   Activity,
   FileText,
   Settings,
@@ -16,14 +15,17 @@ import {
   X,
   Compass,
   ArrowLeftRight,
+  GraduationCap,
+  ClipboardCheck,
 } from 'lucide-react';
 import {
   AcademicProfile,
   AccountStore,
   AdmissionOption,
   AppState,
-  CriteriaKey,
+  BehavioralTestResult,
   JournalEntry,
+  MOET_ADMISSION_METHODS,
   OptionStatus,
   PageId,
   STATUS_META,
@@ -39,10 +41,11 @@ import {
   todayISO,
 } from './utils/storage';
 import { OverviewPage } from './pages/OverviewPage';
+import { MethodsPage } from './pages/MethodsPage';
 import { JournalPage } from './pages/JournalPage';
 import { OptionsPage } from './pages/OptionsPage';
-import { ComparePage } from './pages/ComparePage';
 import { BehaviorPage } from './pages/BehaviorPage';
+import { BehaviorTestPage } from './pages/BehaviorTestPage';
 import { ReportPage } from './pages/ReportPage';
 import { SettingsPage } from './pages/SettingsPage';
 import {
@@ -62,10 +65,11 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-  { id: 'journal', label: 'Nhật ký quyết định', icon: BookOpen },
+  { id: 'methods', label: 'Phương thức xét tuyển', icon: GraduationCap },
   { id: 'options', label: 'Danh sách lựa chọn', icon: ListChecks },
-  { id: 'compare', label: 'Phân tích ưu – nhược điểm', icon: BarChart3 },
-  { id: 'behavior', label: 'Theo dõi hành vi', icon: Activity },
+  { id: 'journal', label: 'Nhật ký quyết định', icon: BookOpen },
+  { id: 'behavior', label: 'Nhận diện quá tải', icon: Activity },
+  { id: 'test', label: 'Test hành vi', icon: ClipboardCheck },
   { id: 'report', label: 'Báo cáo nghiên cứu', icon: FileText },
   { id: 'settings', label: 'Cài đặt', icon: Settings },
 ];
@@ -133,7 +137,7 @@ export default function App() {
 
   const pushActivity = (
     prev: AppState,
-    type: 'journal' | 'option' | 'status' | 'profile',
+    type: 'journal' | 'option' | 'status' | 'profile' | 'method' | 'test',
     text: string
   ) => [
     { id: `act-${Date.now()}-${Math.random()}`, time: nowTimestamp(), type, text },
@@ -156,7 +160,7 @@ export default function App() {
       };
     });
     setJournalModal({ open: false, entry: null });
-    notify('Đã lưu nhật ký và cập nhật biểu đồ.');
+    notify('Đã lưu nhật ký và cập nhật chỉ số quá tải.');
   };
 
   const handleSaveOption = (option: AdmissionOption, isNew: boolean) => {
@@ -164,17 +168,12 @@ export default function App() {
       const nextOptions = isNew
         ? [option, ...prev.options]
         : prev.options.map((o) => (o.id === option.id ? option : o));
-      const nextCompareIds =
-        isNew && prev.selectedCompareIds.length < 3
-          ? [...prev.selectedCompareIds, option.id]
-          : prev.selectedCompareIds;
       const actText = isNew
         ? `Thêm phương án: ${option.major} – ${option.university}`
         : `Cập nhật phương án: ${option.major} – ${option.university}`;
       return {
         ...prev,
         options: nextOptions,
-        selectedCompareIds: nextCompareIds,
         activities: pushActivity(prev, 'option', actText),
       };
     });
@@ -213,62 +212,34 @@ export default function App() {
     notify('Đã ghi nhận thay đổi trạng thái.');
   };
 
-  const handleToggleCompareOption = (id: string) => {
+  const handleToggleMethod = (code: string) => {
+    const methodInfo = MOET_ADMISSION_METHODS.find((m) => m.code === code);
     setState((prev) => {
-      const exists = prev.selectedCompareIds.includes(id);
+      const current = prev.interestedMethodCodes || [];
+      const exists = current.includes(code);
+      const next = exists ? current.filter((c) => c !== code) : [...current, code];
+      const actText = exists
+        ? `Bỏ quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`
+        : `Chọn quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`;
       return {
         ...prev,
-        selectedCompareIds: exists
-          ? prev.selectedCompareIds.filter((x) => x !== id)
-          : [...prev.selectedCompareIds, id],
+        interestedMethodCodes: next,
+        activities: pushActivity(prev, 'method', actText),
       };
     });
   };
 
-  const handleUpdateWeight = (key: CriteriaKey, weight: number) => {
+  const handleSaveTestResult = (result: BehavioralTestResult) => {
     setState((prev) => ({
       ...prev,
-      criteriaConfig: {
-        ...prev.criteriaConfig,
-        weights: { ...prev.criteriaConfig.weights, [key]: weight },
-      },
+      testResults: [result, ...(prev.testResults || [])],
+      activities: pushActivity(
+        prev,
+        'test',
+        `Hoàn thành Test hành vi: ${result.percentage}% (${result.levelLabel})`
+      ),
     }));
-  };
-
-  const handleUpdateCustomLabel = (label: string) => {
-    setState((prev) => ({
-      ...prev,
-      criteriaConfig: {
-        ...prev.criteriaConfig,
-        customLabel: label,
-      },
-    }));
-  };
-
-  const handleUpdateOptionScore = (optionId: string, key: CriteriaKey, score: number) => {
-    setState((prev) => ({
-      ...prev,
-      options: prev.options.map((o) => {
-        if (o.id !== optionId) return o;
-        return {
-          ...o,
-          interest: key === 'interest' ? score : o.interest,
-          fit: key === 'fit' ? score : o.fit,
-          scores: { ...o.scores, [key]: score },
-        };
-      }),
-    }));
-  };
-
-  const handleUpdateOptionText = (
-    optionId: string,
-    field: 'pros' | 'cons' | 'compareNote',
-    value: string
-  ) => {
-    setState((prev) => ({
-      ...prev,
-      options: prev.options.map((o) => (o.id === optionId ? { ...o, [field]: value } : o)),
-    }));
+    notify('Đã lưu kết quả Test hành vi và cập nhật đánh giá quá tải.');
   };
 
   const handleUpdateOptionStartDate = (optionId: string, startDate: string) => {
@@ -370,7 +341,7 @@ export default function App() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-stone-950">
             <Compass className="h-4 w-4" />
           </div>
-          <span className="text-base font-bold tracking-tight text-white">Smart UniChoice</span>
+          <span className="text-base font-bold tracking-tight text-white">An Tâm Tuyển Sinh</span>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -402,7 +373,7 @@ export default function App() {
         />
       )}
 
-      {/* Thanh điều hướng bên trái (tương phản cao với nền than ấm + điểm nhấn vàng cam) */}
+      {/* Thanh điều hướng bên trái */}
       <aside
         className={`no-print fixed bottom-0 left-0 top-0 z-40 flex w-[268px] flex-col border-r border-stone-800 bg-stone-900 text-stone-100 transition-transform duration-200 lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -414,9 +385,9 @@ export default function App() {
           </div>
           <div className="min-w-0">
             <h1 className="truncate text-base font-bold tracking-tight text-white">
-              Smart UniChoice
+              An Tâm Tuyển Sinh
             </h1>
-            <p className="truncate text-xs text-amber-300/90">Nhật ký ra quyết định</p>
+            <p className="truncate text-xs text-amber-300/90">Nhận diện quá tải lựa chọn</p>
           </div>
         </div>
 
@@ -479,6 +450,14 @@ export default function App() {
             />
           )}
 
+          {page === 'methods' && (
+            <MethodsPage
+              interestedMethodCodes={state.interestedMethodCodes || []}
+              onToggleMethod={handleToggleMethod}
+              onNavigate={switchPage}
+            />
+          )}
+
           {page === 'journal' && (
             <JournalPage
               journals={state.journals}
@@ -506,11 +485,15 @@ export default function App() {
 
           {page === 'options' && (
             <OptionsPage
-              options={state.options}
+              state={state}
               onCreate={() => setOptionModal({ open: true, option: null })}
               onEdit={(option) => setOptionModal({ open: true, option })}
               onChangeStatus={(option) => setStatusModalOption(option)}
               onViewHistory={(option) => setHistoryModalOption(option)}
+              onUpdateAcademicProfile={handleUpdateAcademicProfile}
+              onQuickStatusOption={(option, status, reason) =>
+                handleConfirmStatusChange(option, status, todayISO(), reason)
+              }
               onDelete={(option) =>
                 setConfirmState({
                   title: 'Xóa phương án',
@@ -536,25 +519,20 @@ export default function App() {
             />
           )}
 
-          {page === 'compare' && (
-            <ComparePage
-              state={state}
-              onUpdateAcademicProfile={handleUpdateAcademicProfile}
-              onQuickStatusOption={(option, status, reason) =>
-                handleConfirmStatusChange(option, status, todayISO(), reason)
-              }
-              onToggleCompareOption={handleToggleCompareOption}
-              onUpdateWeight={handleUpdateWeight}
-              onUpdateCustomLabel={handleUpdateCustomLabel}
-              onUpdateOptionScore={handleUpdateOptionScore}
-              onUpdateOptionText={handleUpdateOptionText}
-            />
-          )}
-
           {page === 'behavior' && (
             <BehaviorPage
               state={state}
               onUpdateOptionStartDate={handleUpdateOptionStartDate}
+              onNavigate={switchPage}
+              onNotify={notify}
+            />
+          )}
+
+          {page === 'test' && (
+            <BehaviorTestPage
+              testResults={state.testResults || []}
+              onSaveResult={handleSaveTestResult}
+              onNavigate={switchPage}
             />
           )}
 
@@ -605,6 +583,8 @@ export default function App() {
                         strengths: [],
                         customStrength: '',
                       },
+                      interestedMethodCodes: [],
+                      testResults: [],
                       criteriaConfig: createDefaultData().criteriaConfig,
                       options: [],
                       journals: [],

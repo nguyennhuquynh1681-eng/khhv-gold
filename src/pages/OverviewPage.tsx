@@ -10,10 +10,12 @@ import {
   ShieldCheck,
   HelpCircle,
   BookOpen,
-  Sparkles,
+  AlertTriangle,
+  ClipboardCheck,
+  GraduationCap,
 } from 'lucide-react';
 import { AppState, PageId, SCALE_LABELS } from '../types/unichoice';
-import { computeAnalytics, evaluateOptionRecommendations, formatDateVN } from '../utils/storage';
+import { computeAnalytics, formatDateVN } from '../utils/storage';
 import { ConfidenceConfusionChart } from '../components/Charts';
 
 const JOURNEY_ILLUSTRATION_URL = '/src/assets/images/hanh_trinh_vang_cam_1795872872495.jpg';
@@ -25,7 +27,7 @@ export const OverviewPage: React.FC<{
   onNavigate: (page: PageId) => void;
 }> = ({ state, onNewJournal, onNewOption, onNavigate }) => {
   const a = computeAnalytics(state);
-  const topRec = evaluateOptionRecommendations(state)[0] || null;
+  const ov = a.overloadAssessment;
   const [imgError, setImgError] = useState(false);
 
   const confText = a.currentConfidence
@@ -35,27 +37,45 @@ export const OverviewPage: React.FC<{
     ? `${a.currentConfusion}/5 · ${SCALE_LABELS[a.currentConfusion]}`
     : 'Chưa có';
 
+  const isAlert = ov.needsSupport;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">Tổng quan</h2>
           <p className="mt-0.5 text-sm text-stone-600">
-            Theo dõi nhanh hành trình lựa chọn ngành & trường đại học.
+            Theo dõi dấu hiệu quá tải lựa chọn và mức độ tự tin trong quá trình xét tuyển.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onNewJournal}
-          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-600/25 transition-transform hover:-translate-y-0.5 hover:from-orange-700 hover:to-amber-600"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Tạo nhật ký mới
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('test')}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-xs font-extrabold text-orange-950 hover:bg-amber-100"
+          >
+            <ClipboardCheck className="h-4 w-4 text-orange-600" />
+            Làm Test hành vi
+          </button>
+          <button
+            type="button"
+            onClick={onNewJournal}
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-600/25 transition-transform hover:-translate-y-0.5 hover:from-orange-700 hover:to-amber-600"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            Tạo nhật ký mới
+          </button>
+        </div>
       </div>
 
-      {/* Thẻ chào mừng nổi bật kèm minh họa vàng-cam */}
-      <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-white to-orange-50/70 shadow-sm lg:grid-cols-[1fr_230px]">
+      {/* Thẻ nhận diện quá tải cốt lõi + minh họa vàng-cam */}
+      <div
+        className={`grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border-2 shadow-sm lg:grid-cols-[1fr_230px] ${
+          isAlert
+            ? 'border-orange-500 bg-gradient-to-r from-orange-50 via-white to-amber-50'
+            : 'border-amber-400 bg-gradient-to-r from-amber-50 via-white to-orange-50/70'
+        }`}
+      >
         <div className="flex flex-col justify-between gap-4 p-5">
           <div>
             <div className="text-xs font-bold text-orange-700">
@@ -65,50 +85,85 @@ export const OverviewPage: React.FC<{
               Chào {state.profile.fullName} — Hành trình{' '}
               <span className="text-orange-600 tabular-nums">{a.journeyDays} ngày</span>
             </h3>
-            <div className="mt-2.5 flex flex-wrap items-center gap-4 text-sm text-stone-800 tabular-nums">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <BookOpen className="h-4 w-4 text-orange-600" />
+
+            {/* Kết quả thuật toán nhận diện quá tải */}
+            <div
+              className={`mt-3 rounded-xl border p-3.5 ${
+                isAlert
+                  ? 'border-orange-300 bg-white'
+                  : 'border-amber-300 bg-white/90'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  {isAlert ? (
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+                  ) : (
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
+                  )}
+                  <div>
+                    <div className="text-xs font-extrabold text-stone-900">{ov.levelLabel}</div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-stone-700">{ov.headline}</p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-center">
+                  <div className="text-[10px] font-bold text-stone-600">Chỉ số quá tải</div>
+                  <div
+                    className={`text-xl font-extrabold tabular-nums ${
+                      isAlert ? 'text-orange-700' : 'text-stone-900'
+                    }`}
+                  >
+                    {ov.score}
+                    <span className="text-xs font-semibold text-stone-500">/100</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-medium text-stone-700 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <GraduationCap className="h-4 w-4 text-orange-600" />
+                <strong className="font-bold text-stone-950">{a.interestedMethodsCount}</strong> phương thức quan tâm
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <BookOpen className="h-4 w-4 text-amber-600" />
                 <strong className="font-bold text-stone-950">{a.sortedJournals.length}</strong> nhật ký
               </span>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Clock className="h-4 w-4 text-amber-600" />
-                <strong className="font-bold text-stone-950">{a.totalThinkingMinutes}</strong> phút suy ngẫm
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Layers className="h-4 w-4 text-stone-800" />
-                <strong className="font-bold text-stone-950">{state.options.length}</strong> phương án
+              <span className="inline-flex items-center gap-1.5">
+                <ClipboardCheck className="h-4 w-4 text-teal-700" />
+                Test hành vi:{' '}
+                <strong className="font-bold text-stone-950">
+                  {a.latestTestResult ? `${a.latestTestResult.percentage}%` : 'Chưa làm'}
+                </strong>
               </span>
             </div>
-            {topRec && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-white/90 px-3 py-2 text-xs">
-                <Sparkles className="h-4 w-4 shrink-0 text-orange-600" />
-                <span className="text-stone-700">
-                  Gợi ý phù hợp nhất:{' '}
-                  <strong className="text-stone-950">
-                    {topRec.option.major} ({topRec.option.combo} · {topRec.comboScore}/30)
-                  </strong>{' '}
-                  — Độ khớp <strong className="text-orange-700">{topRec.totalMatchScore}/100</strong>
-                </span>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onNewOption}
+              onClick={() => onNavigate('behavior')}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-stone-950 shadow-sm transition-colors hover:bg-amber-500"
             >
-              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              Thêm lựa chọn
+              Xem chẩn đoán & hỗ trợ
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('compare')}
+              onClick={() => onNavigate('methods')}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-orange-300 bg-white px-4 py-2 text-xs font-bold text-orange-800 transition-colors hover:bg-orange-50"
             >
-              Học bạ & Gợi ý
-              <ArrowRight className="h-3.5 w-3.5" />
+              <GraduationCap className="h-3.5 w-3.5" />
+              Tra cứu phương thức Bộ GD&ĐT
+            </button>
+            <button
+              type="button"
+              onClick={onNewOption}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition-colors hover:bg-stone-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Thêm lựa chọn
             </button>
           </div>
         </div>
@@ -120,11 +175,11 @@ export const OverviewPage: React.FC<{
               alt="Minh họa hành trình định hướng đại học"
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
-              className="h-36 w-full rounded-xl object-cover"
+              className="h-44 w-full rounded-xl object-cover"
             />
           ) : (
-            <div className="flex h-36 w-full items-center justify-center rounded-xl bg-amber-100 text-xs font-bold text-amber-900">
-              Smart UniChoice
+            <div className="flex h-44 w-full items-center justify-center rounded-xl bg-amber-100 text-xs font-bold text-amber-900">
+              An Tâm Tuyển Sinh
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 {
-  "name": "Smart UniChoice – Nhật ký quá trình ra quyết định",
-  "description": "Ứng dụng nhật ký hỗ trợ học sinh THPT ghi lại, theo dõi và phân tích quá trình lựa chọn trường, ngành và phương thức xét tuyển đại học phục vụ nghiên cứu khoa học kỹ thuật về tình trạng quá tải lựa chọn.",
+  "name": "An Tâm Tuyển Sinh – Nhận diện & Hỗ trợ Quá tải Lựa chọn",
+  "description": "Ứng dụng hỗ trợ học sinh THPT nhận diện tình trạng quá tải lựa chọn trong xét tuyển đại học, tra cứu và chọn lọc phương thức xét tuyển theo quy định Bộ GD&ĐT, thực hiện test hành vi và kết nối định hướng hỗ trợ.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
