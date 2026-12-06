@@ -53,15 +53,16 @@ const ScaleInput: React.FC<{
 
 export const JournalModal: React.FC<{
   initial?: JournalEntry | null;
+  defaultMethod?: string;
   options: AdmissionOption[];
   onClose: () => void;
   onSave: (entry: JournalEntry) => void;
-}> = ({ initial, options, onClose, onSave }) => {
+}> = ({ initial, defaultMethod, options, onClose, onSave }) => {
   const [date, setDate] = useState(initial?.date || todayISO());
   const [durationMinutes, setDurationMinutes] = useState(initial?.durationMinutes ?? 30);
   const [title, setTitle] = useState(initial?.title || '');
   const [optionName, setOptionName] = useState(initial?.optionName || '');
-  const [method, setMethod] = useState(initial?.method || ADMISSION_METHODS[0]);
+  const [method, setMethod] = useState(initial?.method || defaultMethod || ADMISSION_METHODS[0]);
   const [interestReason, setInterestReason] = useState(initial?.interestReason || '');
   const [hesitationFactors, setHesitationFactors] = useState(initial?.hesitationFactors || '');
   const [decisionReason, setDecisionReason] = useState(initial?.decisionReason || '');

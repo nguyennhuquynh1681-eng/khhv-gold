@@ -5,11 +5,8 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  LayoutDashboard,
-  BookOpen,
   ListChecks,
   Activity,
-  FileText,
   Settings,
   Menu,
   X,
@@ -40,13 +37,10 @@ import {
   saveAccountStore,
   todayISO,
 } from './utils/storage';
-import { OverviewPage } from './pages/OverviewPage';
 import { MethodsPage } from './pages/MethodsPage';
-import { JournalPage } from './pages/JournalPage';
 import { OptionsPage } from './pages/OptionsPage';
 import { BehaviorPage } from './pages/BehaviorPage';
 import { BehaviorTestPage } from './pages/BehaviorTestPage';
-import { ReportPage } from './pages/ReportPage';
 import { SettingsPage } from './pages/SettingsPage';
 import {
   AccountSwitchModal,
@@ -64,20 +58,19 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-  { id: 'methods', label: 'Phương thức xét tuyển', icon: GraduationCap },
-  { id: 'options', label: 'Danh sách lựa chọn', icon: ListChecks },
-  { id: 'journal', label: 'Nhật ký quyết định', icon: BookOpen },
-  { id: 'behavior', label: 'Nhận diện quá tải', icon: Activity },
   { id: 'test', label: 'Test hành vi', icon: ClipboardCheck },
-  { id: 'report', label: 'Báo cáo nghiên cứu', icon: FileText },
+  { id: 'methods', label: 'Phương thức & Nhật ký', icon: GraduationCap },
+  { id: 'options', label: 'Lựa chọn & Học bạ', icon: ListChecks },
+  { id: 'behavior', label: 'Đánh giá & Báo cáo', icon: Activity },
   { id: 'settings', label: 'Cài đặt', icon: Settings },
 ];
 
 export default function App() {
   const [accountStore, setAccountStore] = useState<AccountStore>(() => loadAccountStore());
   const [accountModalOpen, setAccountModalOpen] = useState(false);
-  const [page, setPage] = useState<PageId>('overview');
+  const [page, setPage] = useState<PageId>('test');
+  const [methodsTab, setMethodsTab] = useState<'methods' | 'journal'>('methods');
+  const [behaviorTab, setBehaviorTab] = useState<'assessment' | 'report'>('assessment');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeAccount =
@@ -102,7 +95,11 @@ export default function App() {
     });
   };
 
-  const [journalModal, setJournalModal] = useState<{ open: boolean; entry: JournalEntry | null }>({
+  const [journalModal, setJournalModal] = useState<{
+    open: boolean;
+    entry: JournalEntry | null;
+    defaultMethod?: string;
+  }>({
     open: false,
     entry: null,
   });
@@ -239,7 +236,7 @@ export default function App() {
         `Hoàn thành Test hành vi: ${result.percentage}% (${result.levelLabel})`
       ),
     }));
-    notify('Đã lưu kết quả Test hành vi và cập nhật đánh giá quá tải.');
+    notify('Đã nộp bài Test hành vi và cập nhật đánh giá quá tải.');
   };
 
   const handleUpdateOptionStartDate = (optionId: string, startDate: string) => {
@@ -325,7 +322,21 @@ export default function App() {
   };
 
   const switchPage = (next: PageId) => {
-    setPage(next);
+    if (next === 'journal') {
+      setPage('methods');
+      setMethodsTab('journal');
+    } else if (next === 'methods') {
+      setPage('methods');
+      setMethodsTab('methods');
+    } else if (next === 'report') {
+      setPage('behavior');
+      setBehaviorTab('report');
+    } else if (next === 'behavior' || next === 'overview') {
+      setPage('behavior');
+      setBehaviorTab('assessment');
+    } else {
+      setPage(next);
+    }
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -441,29 +452,26 @@ export default function App() {
       {/* Vùng nội dung chính */}
       <main className="print-full min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-6 lg:ml-[268px] lg:px-8 lg:pt-7">
         <div className="mx-auto max-w-6xl">
-          {page === 'overview' && (
-            <OverviewPage
-              state={state}
-              onNewJournal={() => setJournalModal({ open: true, entry: null })}
-              onNewOption={() => setOptionModal({ open: true, option: null })}
+          {page === 'test' && (
+            <BehaviorTestPage
+              testResults={state.testResults || []}
+              onSaveResult={handleSaveTestResult}
               onNavigate={switchPage}
             />
           )}
 
           {page === 'methods' && (
             <MethodsPage
+              activeTab={methodsTab}
+              onTabChange={setMethodsTab}
               interestedMethodCodes={state.interestedMethodCodes || []}
               onToggleMethod={handleToggleMethod}
-              onNavigate={switchPage}
-            />
-          )}
-
-          {page === 'journal' && (
-            <JournalPage
               journals={state.journals}
-              onCreate={() => setJournalModal({ open: true, entry: null })}
-              onEdit={(entry) => setJournalModal({ open: true, entry })}
-              onDelete={(entry) =>
+              onCreateJournal={(defaultMethod) =>
+                setJournalModal({ open: true, entry: null, defaultMethod })
+              }
+              onEditJournal={(entry) => setJournalModal({ open: true, entry })}
+              onDeleteJournal={(entry) =>
                 setConfirmState({
                   title: 'Xóa nhật ký',
                   message: `Bạn có chắc muốn xóa "${entry.title}"?`,
@@ -480,6 +488,7 @@ export default function App() {
                   },
                 })
               }
+              onNavigate={switchPage}
             />
           )}
 
@@ -522,21 +531,13 @@ export default function App() {
           {page === 'behavior' && (
             <BehaviorPage
               state={state}
+              activeTab={behaviorTab}
+              onTabChange={setBehaviorTab}
               onUpdateOptionStartDate={handleUpdateOptionStartDate}
               onNavigate={switchPage}
               onNotify={notify}
             />
           )}
-
-          {page === 'test' && (
-            <BehaviorTestPage
-              testResults={state.testResults || []}
-              onSaveResult={handleSaveTestResult}
-              onNavigate={switchPage}
-            />
-          )}
-
-          {page === 'report' && <ReportPage state={state} onNotify={(msg) => notify(msg)} />}
 
           {page === 'settings' && (
             <SettingsPage
@@ -606,6 +607,7 @@ export default function App() {
       {journalModal.open && (
         <JournalModal
           initial={journalModal.entry}
+          defaultMethod={journalModal.defaultMethod}
           options={state.options}
           onClose={() => setJournalModal({ open: false, entry: null })}
           onSave={handleSaveJournal}

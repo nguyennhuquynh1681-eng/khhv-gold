@@ -118,7 +118,7 @@ export const OptionsPage: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">
-            Danh sách lựa chọn
+            Lựa chọn & Học bạ
           </h2>
           <p className="mt-0.5 text-sm text-stone-600">
             Quản lý trường/ngành theo trạng thái và đối chiếu với học bạ, sở trường của bạn.

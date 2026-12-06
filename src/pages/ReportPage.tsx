@@ -12,7 +12,8 @@ import {
 export const ReportPage: React.FC<{
   state: AppState;
   onNotify: (msg: string) => void;
-}> = ({ state, onNotify }) => {
+  embedded?: boolean;
+}> = ({ state, onNotify, embedded = false }) => {
   const a = computeAnalytics(state);
   const ov = a.overloadAssessment;
   const p = state.profile;
@@ -22,49 +23,61 @@ export const ReportPage: React.FC<{
     (state.interestedMethodCodes || []).includes(m.code)
   );
 
+  const exportButtons = (
+    <div className="no-print flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          exportCSVReport(state);
+          onNotify('Đã xuất bảng dữ liệu CSV.');
+        }}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
+      >
+        <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+        Xuất CSV
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          exportJSONReport(state);
+          onNotify('Đã xuất tệp JSON.');
+        }}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
+      >
+        <FileJson className="h-4 w-4 text-amber-600" />
+        Xuất JSON
+      </button>
+      <button
+        type="button"
+        onClick={() => window.print()}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-700"
+      >
+        <Printer className="h-4 w-4" />
+        In / PDF
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-stone-900">Báo cáo nghiên cứu</h2>
-          <p className="mt-0.5 text-sm text-stone-600">
-            Tổng hợp đánh giá quá tải, test hành vi và xuất dữ liệu phục vụ đề tài KHKT hoặc mang đi tư vấn.
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-stone-900">Báo cáo nghiên cứu</h2>
+            <p className="mt-0.5 text-sm text-stone-600">
+              Tổng hợp đánh giá quá tải, test hành vi và xuất dữ liệu phục vụ đề tài KHKT hoặc mang đi tư vấn.
+            </p>
+          </div>
+          {exportButtons}
+        </div>
+      ) : (
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 px-4 py-3">
+          <p className="text-xs font-medium text-stone-700">
+            Xuất số liệu nghiên cứu KHKT hoặc in bản tóm tắt mang đi trao đổi với thầy cô, gia đình.
           </p>
+          {exportButtons}
         </div>
-
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              exportCSVReport(state);
-              onNotify('Đã xuất bảng dữ liệu CSV.');
-            }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-            CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              exportJSONReport(state);
-              onNotify('Đã xuất tệp JSON.');
-            }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
-          >
-            <FileJson className="h-4 w-4 text-amber-600" />
-            JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-700"
-          >
-            <Printer className="h-4 w-4" />
-            In / PDF
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Thông tin mẫu */}
       <section className="print-card rounded-2xl border border-stone-200 bg-white p-5">

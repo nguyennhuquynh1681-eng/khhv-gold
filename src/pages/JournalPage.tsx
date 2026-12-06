@@ -24,7 +24,8 @@ export const JournalPage: React.FC<{
   onCreate: () => void;
   onEdit: (entry: JournalEntry) => void;
   onDelete: (entry: JournalEntry) => void;
-}> = ({ journals, onCreate, onEdit, onDelete }) => {
+  embedded?: boolean;
+}> = ({ journals, onCreate, onEdit, onDelete, embedded = false }) => {
   const [viewMode, setViewMode] = useState<ViewMode>('all');
   const [search, setSearch] = useState('');
 
@@ -200,21 +201,37 @@ export const JournalPage: React.FC<{
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">Nhật ký quyết định</h2>
-          <p className="mt-0.5 text-sm text-stone-600">Ghi chép suy nghĩ và mức độ tự tin qua từng ngày.</p>
+    <div className="space-y-4">
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">Nhật ký quyết định</h2>
+            <p className="mt-0.5 text-sm text-stone-600">Ghi chép suy nghĩ và mức độ tự tin qua từng ngày.</p>
+          </div>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-600/25 hover:from-orange-700 hover:to-amber-600"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            Viết nhật ký
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-600/25 hover:from-orange-700 hover:to-amber-600"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Viết nhật ký
-        </button>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 px-4 py-3">
+          <p className="text-xs font-medium text-stone-700">
+            Ghi lại lý do chọn hoặc phân vân về phương thức xét tuyển và nguyện vọng qua từng ngày.
+          </p>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-orange-700 hover:to-amber-600"
+          >
+            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+            Viết nhật ký mới
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative min-w-[240px] flex-1">
