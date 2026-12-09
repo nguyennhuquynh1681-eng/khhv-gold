@@ -30,7 +30,10 @@ export const MethodsPage: React.FC<{
   activeTab: 'methods' | 'journal';
   onTabChange: (tab: 'methods' | 'journal') => void;
   interestedMethodCodes: string[];
+  customAdmissionMethods: string[];
   onToggleMethod: (code: string) => void;
+  onAddCustomMethod: (label: string) => void;
+  onRemoveCustomMethod: (label: string) => void;
   journals: JournalEntry[];
   onCreateJournal: (defaultMethod?: string) => void;
   onEditJournal: (entry: JournalEntry) => void;
@@ -40,7 +43,10 @@ export const MethodsPage: React.FC<{
   activeTab,
   onTabChange,
   interestedMethodCodes,
+  customAdmissionMethods,
   onToggleMethod,
+  onAddCustomMethod,
+  onRemoveCustomMethod,
   journals,
   onCreateJournal,
   onEditJournal,
@@ -50,6 +56,8 @@ export const MethodsPage: React.FC<{
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<MethodFilter>('all');
   const [showRules, setShowRules] = useState(false);
+  const [expandedMethodCode, setExpandedMethodCode] = useState<string | null>(null);
+  const [customInput, setCustomInput] = useState('');
 
   const selectedSet = new Set(interestedMethodCodes);
   const selectedMethods = MOET_ADMISSION_METHODS.filter((m) => selectedSet.has(m.code));
@@ -69,34 +77,46 @@ export const MethodsPage: React.FC<{
     return true;
   });
 
-  const selectedCount = selectedMethods.length;
+  const selectedCount = selectedMethods.length + customAdmissionMethods.length;
   const highRiskCount = selectedMethods.filter((m) => m.overloadRisk === 'high').length;
   const isMethodOverloaded = selectedCount >= 4 || (selectedCount >= 3 && highRiskCount >= 1);
 
   const matchModalMethodLabel = (code: string) =>
     ADMISSION_METHODS.find((label) => label.includes(`Mã ${code}`)) || ADMISSION_METHODS[0];
 
+  const handleCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = customInput.trim();
+    if (!cleaned) return;
+    onAddCustomMethod(cleaned);
+    setCustomInput('');
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/60 bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 p-5 text-white shadow-md">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
+            Mục 3 · Lựa chọn phương thức & nhật ký
+          </div>
+          <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">
             Phương thức xét tuyển & Nhật ký
           </h2>
-          <p className="mt-0.5 text-sm text-stone-600">
-            Chọn phương thức quan tâm theo quy định Bộ GD&ĐT và ghi nhật ký quyết định ngay tại đây.
+          <p className="mt-0.5 text-sm text-orange-50">
+            Chọn phương thức theo quy định năm {MOET_REGULATION_HIGHLIGHTS.currentYear} (hiện hành)
+            hoặc tự nhập phương thức riêng của bạn.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex gap-1 rounded-xl border border-stone-200 bg-stone-100 p-1">
+          <div className="inline-flex gap-1 rounded-xl border border-white/20 bg-stone-950/30 p-1">
             <button
               type="button"
               onClick={() => onTabChange('methods')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold tabular-nums transition-colors ${
                 activeTab === 'methods'
                   ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
+                  : 'text-orange-50 hover:text-white'
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5" />
@@ -108,7 +128,7 @@ export const MethodsPage: React.FC<{
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold tabular-nums transition-colors ${
                 activeTab === 'journal'
                   ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
+                  : 'text-orange-50 hover:text-white'
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -119,7 +139,7 @@ export const MethodsPage: React.FC<{
           <button
             type="button"
             onClick={() => onNavigate('behavior')}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-orange-300 bg-white px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-50"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-stone-950 px-3.5 py-2 text-xs font-extrabold text-amber-300 shadow-sm hover:bg-stone-900"
           >
             Xem đánh giá quá tải
             <ArrowRight className="h-3.5 w-3.5" />
@@ -137,56 +157,54 @@ export const MethodsPage: React.FC<{
         />
       ) : (
         <div className="space-y-4">
-          {/* Phương thức xét tuyển học sinh đã chọn quan tâm */}
+          {/* Phương thức xét tuyển học sinh đã chọn + Ô tự nhập */}
           <section
-            className={`rounded-2xl border p-5 ${
+            className={`rounded-2xl border p-4 ${
               isMethodOverloaded
                 ? 'border-orange-400 bg-orange-50/70'
                 : 'border-amber-300 bg-white'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
                   <BookMarked className="h-4 w-4 text-orange-600" />
-                  Các phương thức quan tâm đã lựa chọn ({selectedCount})
+                  Phương thức đã chọn ({selectedCount})
                 </h3>
                 <p className="mt-0.5 text-xs text-stone-600">
                   {selectedCount === 0
-                    ? 'Hãy chọn 1–3 phương thức phù hợp nhất bên dưới để hệ thống đánh giá mức độ phân tán.'
+                    ? 'Hãy chọn 1–3 phương thức phù hợp nhất bên dưới hoặc tự nhập thêm phương thức riêng.'
                     : isMethodOverloaded
-                    ? 'Cảnh báo dàn trải: Bạn đang chọn khá nhiều phương thức cùng lúc, dễ bị rối lịch ôn thi.'
-                    : selectedCount <= 2
-                    ? 'Mức độ tập trung tốt: 1–2 phương thức giúp giảm quá tải thông tin.'
-                    : 'Mức độ vừa phải: Nên xác định 1 phương thức chính và 1–2 phương thức bổ trợ.'}
+                    ? 'Cảnh báo dàn trải: vượt ngưỡng khuyến nghị 3 PT/ngành năm 2027, dễ rối lịch ôn thi.'
+                    : 'Số lượng hợp lý cho kỳ tuyển sinh năm 2027 (tối đa 3 PT/ngành).'}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
                 {isMethodOverloaded ? (
-                  <span className="inline-flex items-center gap-1.5 text-orange-800">
+                  <span className="inline-flex items-center gap-1 text-orange-800">
                     <AlertTriangle className="h-4 w-4 text-orange-600" />
-                    Nguy cơ quá tải ({selectedCount} PT)
+                    Vượt 3 PT ({selectedCount})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-teal-800">
+                  <span className="inline-flex items-center gap-1 text-teal-800">
                     <ShieldCheck className="h-4 w-4 text-teal-700" />
-                    Khuyến nghị: 2–3 PT
+                    Chuẩn 2027: ≤ 3 PT/ngành
                   </span>
                 )}
               </div>
             </div>
 
-            {selectedMethods.length > 0 && (
-              <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {(selectedMethods.length > 0 || customAdmissionMethods.length > 0) && (
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {selectedMethods.map((m) => (
                   <div
                     key={m.code}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2"
                   >
                     <div className="min-w-0">
                       <div className="text-[11px] font-extrabold text-orange-700 tabular-nums">
-                        Mã {m.code} · {m.categoryLabel}
+                        Mã {m.code}
                       </div>
                       <div className="truncate text-xs font-bold text-stone-900">{m.shortName}</div>
                     </div>
@@ -204,7 +222,6 @@ export const MethodsPage: React.FC<{
                       <button
                         type="button"
                         onClick={() => onToggleMethod(m.code)}
-                        title="Bỏ chọn"
                         aria-label={`Bỏ chọn mã ${m.code}`}
                         className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-orange-700 hover:bg-orange-100"
                       >
@@ -213,25 +230,78 @@ export const MethodsPage: React.FC<{
                     </div>
                   </div>
                 ))}
+
+                {customAdmissionMethods.map((label) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-teal-300 bg-teal-50/50 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-extrabold text-teal-800">Tự nhập riêng</div>
+                      <div className="truncate text-xs font-bold text-stone-900">{label}</div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onCreateJournal(label)}
+                        title="Ghi nhật ký cho phương thức này"
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-teal-50"
+                      >
+                        <NotebookPen className="h-3 w-3 text-teal-700" />
+                        Nhật ký
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveCustomMethod(label)}
+                        aria-label={`Xóa phương thức ${label}`}
+                        className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-teal-800 hover:bg-teal-100"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
+
+            {/* Ô tự nhập phương thức xét tuyển tùy ý học sinh */}
+            <form
+              onSubmit={handleCustomSubmit}
+              className="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-200/70 pt-3"
+            >
+              <input
+                type="text"
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                placeholder="Tự nhập phương thức xét tuyển khác (VD: Xét SAT + Phỏng vấn ĐH Bách khoa, Xét A-Level...)"
+                className="min-w-[220px] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-orange-600 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!customInput.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-stone-800 disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Thêm phương thức
+              </button>
+            </form>
           </section>
 
-          {/* Quy định mới của Bộ GD&ĐT (thu gọn gọn gàng) */}
-          <section className="rounded-2xl border border-stone-200 bg-white px-4 py-3.5">
+          {/* Quy định năm 2027 (hiện hành) gọn gàng */}
+          <section className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-700">
                 <span className="inline-flex items-center gap-1.5 font-extrabold text-orange-700">
                   <GraduationCap className="h-4 w-4" />
-                  Quy định Bộ GD&ĐT mới nhất:
+                  Quy chế năm 2027 (Hiện hành):
                 </span>
                 <span className="font-semibold text-stone-900 tabular-nums">
-                  Tối đa {MOET_REGULATION_HIGHLIGHTS.maxMethodsPerSchool} PT/trường
+                  Tối đa {MOET_REGULATION_HIGHLIGHTS.roadmap2027PerProgram} PT/ngành
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
-                  Lộ trình 2027 còn {MOET_REGULATION_HIGHLIGHTS.roadmap2027PerProgram} · 2028 còn{' '}
-                  {MOET_REGULATION_HIGHLIGHTS.roadmap2028PerProgram} PT/ngành
+                  Năm 2028 còn {MOET_REGULATION_HIGHLIGHTS.roadmap2028PerProgram} PT/ngành
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-semibold text-teal-800">Bỏ xét sớm tách rời</span>
@@ -255,7 +325,7 @@ export const MethodsPage: React.FC<{
             </div>
 
             {showRules && (
-              <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-xs leading-relaxed text-stone-700">
+              <div className="mt-2.5 space-y-1.5 border-t border-stone-100 pt-2.5 text-xs leading-relaxed text-stone-700">
                 <p className="flex items-start gap-2">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
                   <span>{MOET_REGULATION_HIGHLIGHTS.capRule}</span>
@@ -273,8 +343,8 @@ export const MethodsPage: React.FC<{
           </section>
 
           {/* Thanh tìm kiếm & lọc tra cứu */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[220px] flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="relative min-w-[200px] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input
                 type="text"
@@ -289,9 +359,9 @@ export const MethodsPage: React.FC<{
               {(
                 [
                   ['all', `Tất cả (${MOET_ADMISSION_METHODS.length})`],
-                  ['selected', `Đã chọn (${selectedCount})`],
-                  ['core', 'Thi THPT & Học bạ'],
-                  ['separate_exam', 'Kỳ thi riêng'],
+                  ['selected', `Đã chọn (${selectedMethods.length})`],
+                  ['core', 'THPT & Học bạ'],
+                  ['separate_exam', 'Thi riêng'],
                   ['combined', 'Kết hợp'],
                   ['direct', 'Tuyển thẳng'],
                 ] as [MethodFilter, string][]
@@ -300,7 +370,7 @@ export const MethodsPage: React.FC<{
                   key={key}
                   type="button"
                   onClick={() => setFilter(key)}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold tabular-nums transition-colors ${
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums transition-colors ${
                     filter === key
                       ? 'bg-amber-400 text-stone-950 shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'
@@ -312,60 +382,86 @@ export const MethodsPage: React.FC<{
             </div>
           </div>
 
-          {/* Danh mục 8 mã phương thức chuẩn Bộ GD&ĐT */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Danh mục ô chọn gọn gàng (bớt rườm rà, bấm mở chi tiết khi cần) */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {filtered.map((m) => {
               const isSelected = selectedSet.has(m.code);
+              const isExpanded = expandedMethodCode === m.code;
               return (
                 <article
                   key={m.code}
-                  className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-colors ${
+                  className={`flex flex-col justify-between gap-2.5 rounded-2xl border p-4 transition-colors ${
                     isSelected
                       ? 'border-amber-500 bg-amber-50/40'
                       : 'border-stone-200 bg-white hover:border-amber-300'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 tabular-nums">
-                          <span className="font-extrabold text-orange-700">Mã {m.code}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{m.categoryLabel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {m.countsTowardSchoolCap ? 'Thuộc trần 5 PT' : 'Ngoài trần 5 PT'}
-                          </span>
-                        </div>
-                        <h3 className="mt-1 text-base font-bold text-stone-900">{m.name}</h3>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-[11px] font-bold text-stone-500 tabular-nums">
+                        <span className="font-extrabold text-orange-700">Mã {m.code}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{m.categoryLabel}</span>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onToggleMethod(m.code)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
-                          isSelected
-                            ? 'bg-orange-600 text-white shadow-sm hover:bg-orange-700'
-                            : 'border border-stone-300 bg-white text-stone-800 hover:border-amber-400 hover:bg-amber-50'
-                        }`}
-                      >
-                        {isSelected ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            Đã chọn
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-3.5 w-3.5" />
-                            Quan tâm
-                          </>
-                        )}
-                      </button>
+                      <h3 className="mt-0.5 text-sm font-bold text-stone-900">{m.shortName}</h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-stone-600">{m.summary}</p>
                     </div>
 
-                    <p className="mt-2 text-xs leading-relaxed text-stone-700">{m.summary}</p>
+                    <button
+                      type="button"
+                      onClick={() => onToggleMethod(m.code)}
+                      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                        isSelected
+                          ? 'bg-orange-600 text-white hover:bg-orange-700'
+                          : 'border border-stone-300 bg-white text-stone-800 hover:border-amber-400 hover:bg-amber-50'
+                      }`}
+                    >
+                      {isSelected ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          Đã chọn
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5" />
+                          Chọn
+                        </>
+                      )}
+                    </button>
+                  </div>
 
-                    <div className="mt-2.5 space-y-1 border-t border-stone-100 pt-2.5 text-xs text-stone-700">
+                  <div className="flex items-center justify-between border-t border-stone-100 pt-2">
+                    <span
+                      className={`text-[11px] font-bold ${
+                        m.overloadRisk === 'high'
+                          ? 'text-orange-700'
+                          : m.overloadRisk === 'medium'
+                          ? 'text-amber-700'
+                          : 'text-teal-800'
+                      }`}
+                    >
+                      {m.overloadRiskLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedMethodCode(isExpanded ? null : m.code)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600 hover:text-orange-700"
+                    >
+                      {isExpanded ? 'Thu gọn chi tiết' : 'Chi tiết điều kiện'}
+                      {isExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50/80 p-3 text-xs text-stone-700">
+                      <div>
+                        <strong className="text-stone-900">Tên đầy đủ: </strong>
+                        {m.name}
+                      </div>
                       <div>
                         <strong className="text-stone-900">Điều kiện: </strong>
                         {m.requirements}
@@ -374,32 +470,12 @@ export const MethodsPage: React.FC<{
                         <strong className="text-stone-900">Phù hợp: </strong>
                         {m.suitableFor}
                       </div>
+                      <div>
+                        <strong className="text-stone-900">Lưu ý quá tải: </strong>
+                        {m.overloadNote}
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
-                    {m.overloadRisk === 'high' ? (
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
-                    ) : m.overloadRisk === 'medium' ? (
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    ) : (
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-                    )}
-                    <div>
-                      <span
-                        className={`font-bold ${
-                          m.overloadRisk === 'high'
-                            ? 'text-orange-800'
-                            : m.overloadRisk === 'medium'
-                            ? 'text-amber-800'
-                            : 'text-teal-800'
-                        }`}
-                      >
-                        {m.overloadRiskLabel}:{' '}
-                      </span>
-                      <span className="text-stone-600">{m.overloadNote}</span>
-                    </div>
-                  </div>
+                  )}
                 </article>
               );
             })}
@@ -412,6 +488,22 @@ export const MethodsPage: React.FC<{
           )}
         </div>
       )}
+
+      {/* Thanh chuyển sang bước Đánh giá */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-4">
+        <p className="text-xs font-medium text-stone-700">
+          Sau khi chọn xong phương thức và ghi Nhật ký quyết định, hãy xem kết quả{' '}
+          <strong>Đánh giá quá tải & Báo cáo</strong>.
+        </p>
+        <button
+          type="button"
+          onClick={() => onNavigate('behavior')}
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:from-orange-700 hover:to-amber-600"
+        >
+          Hoàn tất & Xem đánh giá quá tải
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 };

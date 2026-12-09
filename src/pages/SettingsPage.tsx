@@ -73,9 +73,12 @@ export const SettingsPage: React.FC<{
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-stone-900">Cài đặt</h2>
-        <p className="mt-0.5 text-sm text-stone-600">Hồ sơ học sinh và sao lưu dữ liệu.</p>
+      <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900 p-5 text-white shadow-md">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+          Mục 5 · Quản lý tài khoản & sao lưu
+        </div>
+        <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">Cài đặt</h2>
+        <p className="mt-0.5 text-sm text-stone-300">Hồ sơ học sinh và sao lưu dữ liệu.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

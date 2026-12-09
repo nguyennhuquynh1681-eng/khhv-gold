@@ -16,6 +16,8 @@ import {
   FileText,
   Activity,
   GraduationCap,
+  Bot,
+  Sparkles,
 } from 'lucide-react';
 import {
   AppState,
@@ -45,11 +47,21 @@ export const BehaviorPage: React.FC<{
   onTabChange: (tab: 'assessment' | 'report') => void;
   onUpdateOptionStartDate: (optionId: string, startDate: string) => void;
   onNavigate: (page: PageId) => void;
+  onOpenDeepAnalysis: (tab: 'strategy' | 'advisor') => void;
   onNotify: (msg: string) => void;
-}> = ({ state, activeTab, onTabChange, onUpdateOptionStartDate, onNavigate, onNotify }) => {
+}> = ({
+  state,
+  activeTab,
+  onTabChange,
+  onUpdateOptionStartDate,
+  onNavigate,
+  onOpenDeepAnalysis,
+  onNotify,
+}) => {
   const [chartTab, setChartTab] = useState<'mood' | 'options' | 'changes'>('mood');
   const [freqTab, setFreqTab] = useState<'week' | 'month'>('week');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [activeCompId, setActiveCompId] = useState<string | null>(null);
 
   const a = computeAnalytics(state);
   const ov = a.overloadAssessment;
@@ -72,25 +84,28 @@ export const BehaviorPage: React.FC<{
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-stone-950 via-amber-950/90 to-stone-900 p-5 text-white shadow-md">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+            Mục 4 · Nhận diện quá tải & báo cáo
+          </div>
+          <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">
             Đánh giá quá tải & Báo cáo
           </h2>
-          <p className="mt-0.5 text-sm text-stone-600">
+          <p className="mt-0.5 text-sm text-stone-300">
             Nhận diện mức độ quá tải lựa chọn, đề xuất hỗ trợ và tổng hợp báo cáo nghiên cứu.
           </p>
         </div>
 
         <div className="no-print flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex gap-1 rounded-xl border border-stone-200 bg-stone-100 p-1">
+          <div className="inline-flex gap-1 rounded-xl border border-amber-400/30 bg-stone-900 p-1">
             <button
               type="button"
               onClick={() => onTabChange('assessment')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 activeTab === 'assessment'
                   ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
+                  : 'text-stone-300 hover:text-white'
               }`}
             >
               <Activity className="h-3.5 w-3.5" />
@@ -102,7 +117,7 @@ export const BehaviorPage: React.FC<{
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 activeTab === 'report'
                   ? 'bg-amber-400 text-stone-950 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
+                  : 'text-stone-300 hover:text-white'
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -114,9 +129,9 @@ export const BehaviorPage: React.FC<{
             <button
               type="button"
               onClick={handleCopySummary}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-stone-900 px-3.5 py-2 text-xs font-extrabold text-amber-300 transition-colors hover:bg-amber-400 hover:text-stone-950"
             >
-              <Copy className="h-3.5 w-3.5 text-orange-600" />
+              <Copy className="h-3.5 w-3.5" />
               Sao chép phiếu hỗ trợ
             </button>
           )}
@@ -275,30 +290,68 @@ export const BehaviorPage: React.FC<{
               </div>
             </div>
 
-            {/* 5 thành phần chấm điểm thuật toán */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-stone-200/80 pt-4 sm:grid-cols-2 lg:grid-cols-5">
-              {ov.components.map((comp) => {
-                const pct = Math.round((comp.score / comp.maxScore) * 100);
-                return (
-                  <div key={comp.id} className="rounded-xl border border-stone-200 bg-white p-3">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-stone-800">{comp.label}</span>
-                      <span className="shrink-0 font-extrabold text-orange-700 tabular-nums">
-                        {comp.score}/{comp.maxScore}
-                      </span>
-                    </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
-                      <div
-                        className={`h-full rounded-full ${
-                          pct >= 70 ? 'bg-orange-600' : pct >= 45 ? 'bg-amber-400' : 'bg-teal-600'
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <div className="mt-1.5 text-[11px] leading-snug text-stone-500">{comp.detail}</div>
-                  </div>
-                );
-              })}
+            {/* 5 thành phần chấm điểm thuật toán (thu gọn, bấm vào để xem chi tiết từng chỉ số) */}
+            <div className="mt-4 border-t border-stone-200/80 pt-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                {ov.components.map((comp) => {
+                  const pct = Math.round((comp.score / comp.maxScore) * 100);
+                  const isActive = activeCompId === comp.id;
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      onClick={() => setActiveCompId(isActive ? null : comp.id)}
+                      className={`rounded-xl border p-3 text-left transition-colors ${
+                        isActive
+                          ? 'border-orange-500 bg-orange-50/60'
+                          : 'border-stone-200 bg-white hover:border-amber-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate font-bold text-stone-800">{comp.label}</span>
+                        <span className="shrink-0 font-extrabold text-orange-700 tabular-nums">
+                          {comp.score}/{comp.maxScore}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+                        <div
+                          className={`h-full rounded-full ${
+                            pct >= 70 ? 'bg-orange-600' : pct >= 45 ? 'bg-amber-400' : 'bg-teal-600'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="mt-1.5 text-[10px] font-bold text-orange-700">
+                        {isActive ? 'Đang xem ↓' : 'Bấm xem chi tiết'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeCompId && (
+                <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-xs text-stone-800">
+                  {ov.components
+                    .filter((c) => c.id === activeCompId)
+                    .map((c) => (
+                      <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong className="text-stone-900">
+                            {c.label} ({c.score}/{c.maxScore} điểm):{' '}
+                          </strong>
+                          <span>{c.detail}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveCompId(null)}
+                          className="text-[11px] font-bold text-orange-700 hover:underline"
+                        >
+                          Thu gọn
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </section>
 
@@ -309,16 +362,83 @@ export const BehaviorPage: React.FC<{
                 <LifeBuoy className="h-4 w-4 text-orange-600" />
                 Đề xuất hỗ trợ phù hợp cho bạn
               </h3>
-              <button
-                type="button"
-                onClick={() => onTabChange('report')}
-                className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 hover:underline"
-              >
-                Mở Báo cáo nghiên cứu <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenDeepAnalysis('strategy')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-stone-950 px-4 py-2 text-xs font-extrabold text-amber-300 shadow-sm transition-colors hover:bg-stone-900 hover:text-amber-200"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  Khám phá phân tích chuyên sâu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('report')}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 hover:underline"
+                >
+                  Mở Báo cáo nghiên cứu <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {/* 2 phương án mặc định luôn hiển thị dẫn trực tiếp tới trang con */}
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-white to-orange-50/70 p-4 shadow-xs">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-stone-950">
+                      <GraduationCap className="h-4 w-4 text-orange-600" />
+                      Tham khảo chiến lược xét tuyển
+                    </h4>
+                    <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-stone-950">
+                      Năm 2027
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-700">
+                    Phân tích hồ sơ theo lộ trình Bộ GD&ĐT 3 năm gần nhất, lập Bản cam kết điểm số
+                    mục tiêu và xem Bản đồ nghề nghiệp (xu thế & mức lương).
+                  </p>
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenDeepAnalysis('strategy')}
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-700 hover:underline"
+                  >
+                    Tham khảo chiến lược xét tuyển
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-stone-900 bg-stone-950 p-4 text-white shadow-sm">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-amber-300">
+                      <Bot className="h-4 w-4 text-amber-400" />
+                      Gặp gỡ chuyên gia tư vấn ảo
+                    </h4>
+                    <span className="rounded bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-stone-950">
+                      Phòng tư vấn AI
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-300">
+                    Trò chuyện trực tiếp với trợ lý AI đóng vai chuyên gia tư vấn đầu ngành — tự đọc
+                    hồ sơ sẵn có để giải đáp băn khoăn và đưa ra nhận định sát nhất.
+                  </p>
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenDeepAnalysis('advisor')}
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 hover:text-amber-300 hover:underline"
+                  >
+                    Gặp gỡ chuyên gia tư vấn ảo
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
               {ov.supportActions.map((act) => (
                 <div
                   key={act.id}

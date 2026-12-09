@@ -48,7 +48,7 @@ export const BehaviorTestPage: React.FC<{
     const result = scoreBehavioralTest(answers);
     onSaveResult(result);
     setAnswers({});
-    onNavigate('behavior');
+    onNavigate('profile');
   };
 
   const handleReset = () => {
@@ -58,20 +58,23 @@ export const BehaviorTestPage: React.FC<{
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950/90 p-5 text-white shadow-md">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">Test hành vi</h2>
-          <p className="mt-0.5 text-sm text-stone-600">
-            Trả lời nhanh 10 câu để hệ thống nhận diện mức độ quá tải và chuyển thẳng sang trang đánh giá.
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+            Mục 1 · Khảo sát hành vi lựa chọn
+          </div>
+          <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">Test hành vi</h2>
+          <p className="mt-0.5 text-sm text-stone-300">
+            Trả lời nhanh 10 câu để lưu đáp án hành vi và chuyển sang bước điền Hồ sơ cá nhân.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => onNavigate('behavior')}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-orange-300 bg-white px-4 py-2 text-xs font-bold text-orange-800 hover:bg-orange-50"
+          onClick={() => onNavigate('profile')}
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-stone-950 shadow-sm hover:bg-amber-300"
         >
-          Xem đánh giá quá tải
+          Sang bước Hồ sơ
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -205,7 +208,7 @@ export const BehaviorTestPage: React.FC<{
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-orange-600/25 hover:from-orange-700 hover:to-amber-600"
           >
             <Send className="h-4 w-4" />
-            Nộp bài test & Xem đánh giá quá tải
+            Nộp bài test & Sang điền Hồ sơ cá nhân
           </button>
         </div>
       </form>

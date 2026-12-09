@@ -111,6 +111,66 @@ export const ReportPage: React.FC<{
             </div>
           </div>
         </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-stone-100 pt-3 text-xs sm:grid-cols-3">
+          <div>
+            <span className="font-bold text-stone-800">GPA (10–11–12): </span>
+            <span className="text-stone-700 tabular-nums">
+              {[
+                state.academicProfile.gpaByGrade.grade10 ?? '—',
+                state.academicProfile.gpaByGrade.grade11 ?? '—',
+                state.academicProfile.gpaByGrade.grade12 ?? '—',
+              ].join(' / ')}
+            </span>
+          </div>
+          <div>
+            <span className="font-bold text-stone-800">Thi thử TN THPT / ĐGNL: </span>
+            <span className="text-stone-700 tabular-nums">
+              {[
+                state.academicProfile.mockExams.attempt1,
+                state.academicProfile.mockExams.attempt2,
+                state.academicProfile.mockExams.attempt3,
+                state.academicProfile.mockExams.attempt4,
+              ]
+                .filter((v): v is number => v !== null)
+                .join(', ') || 'Chưa nhập'}
+              {state.academicProfile.competencyScores.hsa !== null
+                ? ` · HSA ${state.academicProfile.competencyScores.hsa}`
+                : ''}
+              {state.academicProfile.competencyScores.tsa !== null
+                ? ` · TSA ${state.academicProfile.competencyScores.tsa}`
+                : ''}
+            </span>
+          </div>
+          <div>
+            <span className="font-bold text-stone-800">Chứng chỉ & Thành tích: </span>
+            <span className="text-stone-700">
+              {[
+                state.academicProfile.certificates.ielts
+                  ? `IELTS ${state.academicProfile.certificates.ielts}`
+                  : '',
+                state.academicProfile.certificates.sat
+                  ? `SAT ${state.academicProfile.certificates.sat}`
+                  : '',
+                state.academicProfile.certificates.otherLanguages,
+                state.academicProfile.certificates.awards,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Chưa nhập'}
+            </span>
+          </div>
+          <div className="sm:col-span-3">
+            <span className="font-bold text-stone-800">Lĩnh vực & Ngành nghề quan tâm: </span>
+            <span className="text-stone-700">
+              {[
+                ...(state.academicProfile.careerFields || []),
+                state.academicProfile.customCareerField,
+              ]
+                .filter(Boolean)
+                .join(', ') || 'Chưa chọn'}
+            </span>
+          </div>
+        </div>
       </section>
 
       {/* Kết quả thuật toán nhận diện quá tải & Phương thức xét tuyển */}

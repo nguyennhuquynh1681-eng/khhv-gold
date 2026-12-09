@@ -1,10 +1,9 @@
 export type PageId =
-  | 'overview'
-  | 'methods'
-  | 'options'
-  | 'journal'
-  | 'behavior'
   | 'test'
+  | 'profile'
+  | 'methods'
+  | 'behavior'
+  | 'journal'
   | 'report'
   | 'settings';
 
@@ -36,6 +35,33 @@ export interface AcademicProfile {
   desiredCombos: string[];
   strengths: string[];
   customStrength: string;
+  gpaByGrade: {
+    grade10: number | null;
+    grade11: number | null;
+    grade12: number | null;
+  };
+  mockExams: {
+    attempt1: number | null;
+    attempt2: number | null;
+    attempt3: number | null;
+    attempt4: number | null;
+    blockNote: string;
+  };
+  competencyScores: {
+    hsa: number | null;
+    tsa: number | null;
+  };
+  certificates: {
+    ielts: string;
+    otherLanguages: string;
+    sat: string;
+    awards: string;
+  };
+  favoriteSubjects: string[];
+  customFavoriteSubject: string;
+  hobbies: string;
+  careerFields: string[];
+  customCareerField: string;
 }
 
 export interface StatusHistoryItem {
@@ -161,6 +187,7 @@ export interface AppState {
   profile: StudentProfile;
   academicProfile: AcademicProfile;
   interestedMethodCodes: string[];
+  customAdmissionMethods?: string[];
   testResults: BehavioralTestResult[];
   criteriaConfig: CriteriaConfig;
   options: AdmissionOption[];
@@ -266,13 +293,14 @@ export interface MoetMethodInfo {
 }
 
 export const MOET_REGULATION_HIGHLIGHTS = {
+  currentYear: 2027,
   maxMethodsPerSchool: 5,
   roadmap2027PerProgram: 3,
   roadmap2028PerProgram: 2,
   unifiedSystemRule:
-    'Không còn xét tuyển sớm tách rời trước kỳ thi; toàn bộ nguyện vọng được đồng bộ và xét tuyển tập trung trên Hệ thống hỗ trợ tuyển sinh chung của Bộ GD&ĐT.',
+    'Năm tuyển sinh 2027 (hiện hành): không còn xét tuyển sớm tách rời trước kỳ thi; toàn bộ nguyện vọng được đồng bộ và xét tuyển tập trung trên Hệ thống hỗ trợ tuyển sinh chung của Bộ GD&ĐT.',
   capRule:
-    'Mỗi trường đại học chỉ được sử dụng tối đa 05 phương thức tuyển sinh (không tính xét tuyển thẳng và cử tuyển). Từ năm 2027 giới hạn tối đa 03 và từ năm 2028 tối đa 02 phương thức cho mỗi ngành/chương trình đào tạo.',
+    'Theo quy chế áp dụng từ năm 2027 (hiện hành), mỗi ngành/chương trình đào tạo giới hạn tối đa 03 phương thức (trong trần tối đa 05 PT/trường, không tính xét tuyển thẳng); từ năm 2028 tiếp tục siết còn tối đa 02 phương thức/ngành.',
   scoreRule:
     'Các trường phải công khai quy tắc quy đổi điểm tương đương giữa các phương thức và tiến tới bỏ điểm cộng/thưởng từ năm 2028.',
 };
@@ -564,6 +592,53 @@ export const STRENGTH_OPTIONS: string[] = [
   'Nghiên cứu khoa học',
   'Lãnh đạo & Tổ chức',
   'Ngôn ngữ & Viết lách',
+];
+
+export const FAVORITE_SUBJECT_CHIPS: string[] = [
+  'Toán',
+  'Ngữ văn',
+  'Tiếng Anh',
+  'Vật lí',
+  'Hóa học',
+  'Sinh học',
+  'Lịch sử',
+  'Địa lí',
+  'Tin học',
+  'GD Kinh tế & Pháp luật',
+];
+
+export const OTHER_LANGUAGE_SUGGESTIONS: string[] = [
+  'Tiếng Trung (HSK)',
+  'Tiếng Nhật (JLPT)',
+  'Tiếng Hàn (TOPIK)',
+  'Tiếng Pháp (DELF)',
+  'Tiếng Đức (Goethe)',
+];
+
+export const HOBBY_SUGGESTIONS: string[] = [
+  'Đọc sách & Nghiên cứu',
+  'Lập trình & Công nghệ',
+  'Viết lách & Sáng tạo nội dung',
+  'Thiết kế đồ họa / Vẽ',
+  'Tranh biện & CLB',
+  'Âm nhạc & Nghệ thuật',
+  'Thể thao',
+  'Kinh doanh & Dự án cộng đồng',
+];
+
+export const TRENDING_CAREER_FIELDS: string[] = [
+  'Trí tuệ nhân tạo & Khoa học dữ liệu',
+  'Công nghệ thông tin & An toàn thông tin',
+  'Kỹ thuật bán dẫn & Vi mạch',
+  'Tài chính – Ngân hàng & Fintech',
+  'Thương mại điện tử & Marketing số',
+  'Logistics & Quản trị chuỗi cung ứng',
+  'Truyền thông đa phương tiện & Thiết kế',
+  'Y – Dược & Công nghệ sinh học',
+  'Sư phạm & Tâm lý học',
+  'Luật kinh tế & Quan hệ quốc tế',
+  'Ngôn ngữ & Biên phiên dịch',
+  'Kiến trúc & Xây dựng xanh',
 ];
 
 export const CRITERIA_LIST: { key: CriteriaKey; label: string }[] = [

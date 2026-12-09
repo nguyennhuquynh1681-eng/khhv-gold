@@ -104,6 +104,37 @@ export function createDefaultAcademicProfile(): AcademicProfile {
     desiredCombos: ['A01', 'K01', 'D01'],
     strengths: ['Tư duy logic & Toán học', 'Lập trình & Công nghệ', 'Giao tiếp & Ngoại ngữ'],
     customStrength: '',
+    gpaByGrade: {
+      grade10: 8.5,
+      grade11: 8.7,
+      grade12: 8.8,
+    },
+    mockExams: {
+      attempt1: 24.5,
+      attempt2: 25.25,
+      attempt3: 26.1,
+      attempt4: null,
+      blockNote: 'Tổ hợp A01 (Toán - Lí - Anh)',
+    },
+    competencyScores: {
+      hsa: 102,
+      tsa: 68.5,
+    },
+    certificates: {
+      ielts: '6.5',
+      otherLanguages: '',
+      sat: '',
+      awards: 'Giải Ba HSG Tin học cấp Thành phố',
+    },
+    favoriteSubjects: ['Toán', 'Tiếng Anh', 'Tin học', 'Vật lí'],
+    customFavoriteSubject: '',
+    hobbies: 'Lập trình & Công nghệ, Đọc sách & Nghiên cứu',
+    careerFields: [
+      'Công nghệ thông tin & An toàn thông tin',
+      'Trí tuệ nhân tạo & Khoa học dữ liệu',
+      'Thương mại điện tử & Marketing số',
+    ],
+    customCareerField: '',
   };
 }
 
@@ -128,6 +159,7 @@ export function createDefaultData(): AppState {
     },
     academicProfile: createDefaultAcademicProfile(),
     interestedMethodCodes: ['100', '402', '409', '200'],
+    customAdmissionMethods: [],
     testResults: [
       scoreBehavioralTest(
         {
@@ -470,8 +502,36 @@ export function createSecondSampleData(): AppState {
       desiredCombos: ['D01', 'C00'],
       strengths: ['Giao tiếp & Ngoại ngữ', 'Ngôn ngữ & Viết lách', 'Sáng tạo & Thiết kế'],
       customStrength: '',
+      gpaByGrade: {
+        grade10: 8.3,
+        grade11: 8.5,
+        grade12: null,
+      },
+      mockExams: {
+        attempt1: 24.8,
+        attempt2: 25.7,
+        attempt3: null,
+        attempt4: null,
+        blockNote: 'Tổ hợp D01 (Toán - Văn - Anh)',
+      },
+      competencyScores: {
+        hsa: null,
+        tsa: null,
+      },
+      certificates: {
+        ielts: '7.0',
+        otherLanguages: 'Tiếng Trung (HSK 3)',
+        sat: '',
+        awards: 'Giải Nhì cuộc thi Viết báo học đường cấp Trường',
+      },
+      favoriteSubjects: ['Ngữ văn', 'Tiếng Anh', 'Lịch sử'],
+      customFavoriteSubject: '',
+      hobbies: 'Viết lách & Sáng tạo nội dung, Tranh biện & CLB',
+      careerFields: ['Truyền thông đa phương tiện & Thiết kế', 'Ngôn ngữ & Biên phiên dịch'],
+      customCareerField: '',
     },
     interestedMethodCodes: ['200', '100'],
+    customAdmissionMethods: [],
     testResults: [
       scoreBehavioralTest(
         {
@@ -637,8 +697,36 @@ export function createEmptyAccountState(profile: Partial<StudentProfile>): AppSt
       desiredCombos: [],
       strengths: [],
       customStrength: '',
+      gpaByGrade: {
+        grade10: null,
+        grade11: null,
+        grade12: null,
+      },
+      mockExams: {
+        attempt1: null,
+        attempt2: null,
+        attempt3: null,
+        attempt4: null,
+        blockNote: '',
+      },
+      competencyScores: {
+        hsa: null,
+        tsa: null,
+      },
+      certificates: {
+        ielts: '',
+        otherLanguages: '',
+        sat: '',
+        awards: '',
+      },
+      favoriteSubjects: [],
+      customFavoriteSubject: '',
+      hobbies: '',
+      careerFields: [],
+      customCareerField: '',
     },
     interestedMethodCodes: [],
+    customAdmissionMethods: [],
     testResults: [],
     criteriaConfig: baseCriteria,
     options: [],
@@ -681,11 +769,36 @@ export function normalizeAppState(parsed: AppState): AppState {
           ...def.academicProfile,
           ...parsed.academicProfile,
           scores: { ...def.academicProfile.scores, ...(parsed.academicProfile.scores || {}) },
+          gpaByGrade: {
+            ...def.academicProfile.gpaByGrade,
+            ...(parsed.academicProfile.gpaByGrade || {}),
+          },
+          mockExams: {
+            ...def.academicProfile.mockExams,
+            ...(parsed.academicProfile.mockExams || {}),
+          },
+          competencyScores: {
+            ...def.academicProfile.competencyScores,
+            ...(parsed.academicProfile.competencyScores || {}),
+          },
+          certificates: {
+            ...def.academicProfile.certificates,
+            ...(parsed.academicProfile.certificates || {}),
+          },
+          favoriteSubjects: Array.isArray(parsed.academicProfile.favoriteSubjects)
+            ? parsed.academicProfile.favoriteSubjects
+            : def.academicProfile.favoriteSubjects,
+          careerFields: Array.isArray(parsed.academicProfile.careerFields)
+            ? parsed.academicProfile.careerFields
+            : def.academicProfile.careerFields,
         }
       : def.academicProfile,
     interestedMethodCodes: Array.isArray(parsed.interestedMethodCodes)
       ? parsed.interestedMethodCodes
       : def.interestedMethodCodes,
+    customAdmissionMethods: Array.isArray(parsed.customAdmissionMethods)
+      ? parsed.customAdmissionMethods
+      : [],
     testResults: Array.isArray(parsed.testResults) ? parsed.testResults : [],
     options: migratedOptions,
     activities: Array.isArray(parsed.activities) ? parsed.activities : [],
@@ -1160,9 +1273,9 @@ export function computeOverloadAssessment(
       priority: metrics.consideringCount >= 6 ? 'urgent' : 'recommended',
       title: `Thu hẹp danh sách đang cân nhắc (${metrics.consideringCount} phương án)`,
       description:
-        'Chuyển các phương án ít khả thi sang "Đã loại bỏ" để giải phóng tâm trí cho nhóm Ưu tiên.',
-      targetPage: 'options',
-      actionLabel: 'Lọc lại phương án',
+        'Đối chiếu lại năng lực, chứng chỉ trong Hồ sơ và ghi chú trong Nhật ký để tập trung vào 2–3 hướng khả thi nhất.',
+      targetPage: 'profile',
+      actionLabel: 'Rà soát lại Hồ sơ',
     });
   }
 
@@ -1219,7 +1332,8 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
   const uniqueMethods = new Set(
     options.filter((o) => o.status !== 'eliminated').map((o) => o.method)
   ).size;
-  const interestedMethodsCount = (state.interestedMethodCodes || []).length;
+  const interestedMethodsCount =
+    (state.interestedMethodCodes || []).length + (state.customAdmissionMethods || []).length;
 
   let totalStatusChanges = 0;
   let priorityChanges = 0;
@@ -1427,11 +1541,13 @@ export function computeAnalytics(state: AppState): AnalyticsSummary {
 export function buildConsultationSummaryText(state: AppState): string {
   const a = computeAnalytics(state);
   const ov = a.overloadAssessment;
-  const methods = MOET_ADMISSION_METHODS.filter((m) =>
-    (state.interestedMethodCodes || []).includes(m.code)
-  )
-    .map((m) => `Mã ${m.code}: ${m.shortName}`)
-    .join('; ');
+  const customList = (state.customAdmissionMethods || []).map((c) => `Tự nhập: ${c}`);
+  const methods = [
+    ...MOET_ADMISSION_METHODS.filter((m) =>
+      (state.interestedMethodCodes || []).includes(m.code)
+    ).map((m) => `Mã ${m.code}: ${m.shortName}`),
+    ...customList,
+  ].join('; ');
 
   return [
     `PHIẾU TÓM TẮT NHẬN DIỆN QUÁ TẢI LỰA CHỌN – AN TÂM TUYỂN SINH`,
