@@ -500,11 +500,11 @@ export const BEHAVIORAL_TEST_QUESTIONS: BehavioralTestQuestion[] = [
 ];
 
 export const TEST_SCALE_LABELS: Record<number, string> = {
-  1: 'Hoàn toàn không đúng',
-  2: 'Ít khi đúng',
-  3: 'Thỉnh thoảng đúng',
-  4: 'Thường xuyên đúng',
-  5: 'Hoàn toàn đúng',
+  1: 'Hoàn toàn không đồng ý',
+  2: 'Không đồng ý',
+  3: 'Phân vân/Trung lập',
+  4: 'Đồng ý',
+  5: 'Hoàn toàn đồng ý',
 };
 
 export const SCALE_LABELS: Record<number, string> = {

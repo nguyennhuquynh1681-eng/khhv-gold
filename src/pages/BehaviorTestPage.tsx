@@ -166,7 +166,7 @@ export const BehaviorTestPage: React.FC<{
                 </div>
                 <p className="mt-1 text-sm font-semibold leading-snug text-stone-900">{q.text}</p>
 
-                <div className="mt-3 grid grid-cols-5 gap-1.5">
+                <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
                   {[1, 2, 3, 4, 5].map((num) => {
                     const active = selected === num;
                     return (
@@ -174,14 +174,14 @@ export const BehaviorTestPage: React.FC<{
                         key={num}
                         type="button"
                         onClick={() => handleSelectAnswer(q.id, num)}
-                        className={`min-h-[50px] rounded-lg border px-1.5 py-1.5 text-center transition-colors ${
+                        className={`min-h-[54px] rounded-lg border px-2 py-1.5 text-center transition-colors last:col-span-2 sm:last:col-span-1 ${
                           active
                             ? 'border-orange-600 bg-orange-600 font-bold text-white shadow-sm'
                             : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400 hover:bg-amber-50'
                         }`}
                       >
                         <span className="block text-sm font-extrabold tabular-nums">{num}</span>
-                        <span className="mt-0.5 block text-[10px] leading-tight">
+                        <span className="mt-0.5 block text-[11px] leading-tight">
                           {TEST_SCALE_LABELS[num]}
                         </span>
                       </button>
