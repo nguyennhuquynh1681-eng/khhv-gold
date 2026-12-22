@@ -30,7 +30,7 @@ export const DeepAnalysisNestedPage: React.FC<{
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/50 bg-stone-900 px-3.5 py-2 text-xs font-extrabold text-amber-300 transition-colors hover:bg-amber-400 hover:text-stone-950"
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-stone-900 px-3.5 py-2 text-xs font-extrabold text-stone-300 transition-colors hover:bg-orange-600 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             Quay lại Đánh giá & Báo cáo
@@ -41,8 +41,8 @@ export const DeepAnalysisNestedPage: React.FC<{
           </span>
         </div>
 
-        <div className="mt-3.5 border-t border-amber-500/20 pt-3.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-400">
+        <div className="mt-3.5 border-t border-amber-400/30 pt-3.5">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
             <Compass className="h-4 w-4" />
             TRANG CON · CHIẾN LƯỢC XÉT TUYỂN CHUYÊN SÂU
           </div>

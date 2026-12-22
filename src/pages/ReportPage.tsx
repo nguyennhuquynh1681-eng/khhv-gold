@@ -44,13 +44,13 @@ export const ReportPage: React.FC<{
         }}
         className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-50"
       >
-        <FileJson className="h-4 w-4 text-amber-600" />
+        <FileJson className="h-4 w-4 text-orange-700" />
         Xuất JSON
       </button>
       <button
         type="button"
         onClick={() => window.print()}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-700"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-stone-900"
       >
         <Printer className="h-4 w-4" />
         In / PDF
@@ -83,7 +83,7 @@ export const ReportPage: React.FC<{
       <section className="print-card rounded-2xl border border-stone-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
           <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-            <UserCheck className="h-4 w-4 text-orange-600" />
+            <UserCheck className="h-4 w-4 text-orange-700" />
             Mẫu khảo sát
           </h3>
           <span className="text-xs font-semibold text-stone-500 tabular-nums">
@@ -174,21 +174,21 @@ export const ReportPage: React.FC<{
       </section>
 
       {/* Kết quả thuật toán nhận diện quá tải & Phương thức xét tuyển */}
-      <section className="print-card rounded-2xl border border-amber-300 bg-amber-50/40 p-5">
+      <section className="print-card rounded-2xl border border-amber-200 bg-amber-50/40 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
               {ov.needsSupport ? (
-                <AlertTriangle className="h-4 w-4 text-orange-600" />
+                <AlertTriangle className="h-4 w-4 text-orange-700" />
               ) : (
-                <ShieldCheck className="h-4 w-4 text-teal-700" />
+                <ShieldCheck className="h-4 w-4 text-orange-700" />
               )}
               Kết luận thuật toán nhận diện quá tải
             </h3>
             <p className="mt-1 text-sm font-bold text-stone-900">{ov.levelLabel}</p>
             <p className="mt-0.5 text-xs text-stone-700">{ov.headline}</p>
           </div>
-          <div className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-center">
+          <div className="rounded-xl border border-amber-200 bg-white px-4 py-2 text-center">
             <div className="text-[11px] font-semibold text-stone-500">Chỉ số quá tải</div>
             <div className="text-2xl font-extrabold text-orange-700 tabular-nums">{ov.score}/100</div>
           </div>
@@ -222,7 +222,7 @@ export const ReportPage: React.FC<{
         <div className="overflow-x-auto rounded-xl border border-stone-200">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-amber-300">
+              <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-stone-300">
                 <th className="px-4 py-3">Nhóm</th>
                 <th className="px-4 py-3">Chỉ số</th>
                 <th className="px-4 py-3">Giá trị</th>
@@ -273,7 +273,7 @@ export const ReportPage: React.FC<{
               <tr>
                 <td className="px-4 py-3 font-medium text-stone-700">Tâm lý</td>
                 <td className="px-4 py-3">Tự tin (1–5)</td>
-                <td className="px-4 py-3 font-bold text-teal-800 tabular-nums">
+                <td className="px-4 py-3 font-bold text-stone-900 tabular-nums">
                   TB {a.avgConfidence}/5 · Hiện tại {a.currentConfidence}/5
                 </td>
                 <td className="px-4 py-3 text-xs text-stone-600">1: Rất thấp · 5: Rất cao</td>
@@ -300,7 +300,7 @@ export const ReportPage: React.FC<{
           <div className="overflow-x-auto rounded-xl border border-stone-200">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-amber-300">
+                <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-stone-300">
                   <th className="px-4 py-3">Trường / Ngành</th>
                   <th className="px-4 py-3">Phương thức</th>
                   <th className="px-4 py-3">Trạng thái</th>
@@ -347,7 +347,7 @@ export const ReportPage: React.FC<{
           <div className="overflow-x-auto rounded-xl border border-stone-200">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-amber-300">
+                <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-stone-300">
                   <th className="px-4 py-3">Ngày</th>
                   <th className="px-4 py-3">Tiêu đề & Phương án</th>
                   <th className="px-4 py-3">Tự tin</th>
@@ -365,7 +365,7 @@ export const ReportPage: React.FC<{
                       <div className="font-semibold text-stone-900">{j.title}</div>
                       <div className="text-xs text-stone-500">{j.optionName}</div>
                     </td>
-                    <td className="px-4 py-3 font-bold text-teal-800 tabular-nums">{j.confidence}/5</td>
+                    <td className="px-4 py-3 font-bold text-stone-900 tabular-nums">{j.confidence}/5</td>
                     <td className="px-4 py-3 font-bold text-orange-700 tabular-nums">{j.confusion}/5</td>
                     <td className="px-4 py-3 text-xs text-stone-700">
                       <div>{j.hesitationFactors || '—'}</div>

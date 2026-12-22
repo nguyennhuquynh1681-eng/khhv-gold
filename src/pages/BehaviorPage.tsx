@@ -18,6 +18,8 @@ import {
   GraduationCap,
   Bot,
   Sparkles,
+  Users,
+  BookOpen,
 } from 'lucide-react';
 import {
   AppState,
@@ -47,7 +49,7 @@ export const BehaviorPage: React.FC<{
   onTabChange: (tab: 'assessment' | 'report') => void;
   onUpdateOptionStartDate: (optionId: string, startDate: string) => void;
   onNavigate: (page: PageId) => void;
-  onOpenDeepAnalysis: (tab: 'strategy' | 'advisor') => void;
+  onOpenDeepAnalysis: (tab: 'strategy' | 'advisor' | 'network' | 'handbook') => void;
   onNotify: (msg: string) => void;
 }> = ({
   state,
@@ -84,27 +86,27 @@ export const BehaviorPage: React.FC<{
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-stone-950 via-amber-950/90 to-stone-900 p-5 text-white shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950/90 p-5 text-white shadow-sm">
         <div>
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Mục 4 · Nhận diện quá tải & báo cáo
+          <div className="text-[11px] font-bold tracking-wide text-stone-300">
+            Nhận diện quá tải & báo cáo
           </div>
           <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">
             Đánh giá quá tải & Báo cáo
           </h2>
           <p className="mt-0.5 text-sm text-stone-300">
-            Nhận diện mức độ quá tải lựa chọn, đề xuất hỗ trợ và tổng hợp báo cáo nghiên cứu.
+            Nhận diện mức độ quá tải lựa chọn, kết nối cố vấn và tổng hợp báo cáo nghiên cứu.
           </p>
         </div>
 
         <div className="no-print flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex gap-1 rounded-xl border border-amber-400/30 bg-stone-900 p-1">
+          <div className="inline-flex gap-1 rounded-xl border border-white/20 bg-white/10 p-1">
             <button
               type="button"
               onClick={() => onTabChange('assessment')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 activeTab === 'assessment'
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
+                  ? 'bg-white text-stone-900 shadow-xs'
                   : 'text-stone-300 hover:text-white'
               }`}
             >
@@ -116,7 +118,7 @@ export const BehaviorPage: React.FC<{
               onClick={() => onTabChange('report')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 activeTab === 'report'
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
+                  ? 'bg-white text-stone-900 shadow-xs'
                   : 'text-stone-300 hover:text-white'
               }`}
             >
@@ -129,7 +131,7 @@ export const BehaviorPage: React.FC<{
             <button
               type="button"
               onClick={handleCopySummary}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-stone-900 px-3.5 py-2 text-xs font-extrabold text-amber-300 transition-colors hover:bg-amber-400 hover:text-stone-950"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-stone-900"
             >
               <Copy className="h-3.5 w-3.5" />
               Sao chép phiếu hỗ trợ
@@ -144,28 +146,28 @@ export const BehaviorPage: React.FC<{
         <div className="space-y-5">
           {/* Kết quả chính từ thuật toán nhận diện quá tải */}
           <section
-            className={`rounded-2xl border-2 p-5 ${
+            className={`rounded-2xl border p-5 ${
               ov.needsSupport
-                ? 'border-orange-500 bg-gradient-to-br from-orange-50 via-white to-amber-50'
-                : 'border-amber-300 bg-white'
+                ? 'border-amber-400 bg-gradient-to-br from-amber-50 via-white to-orange-50/60'
+                : 'border-stone-200 bg-white'
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-orange-700">
                   {ov.needsSupport ? (
-                    <AlertTriangle className="h-4 w-4 text-orange-600" />
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
                   ) : (
-                    <ShieldCheck className="h-4 w-4 text-teal-700" />
+                    <ShieldCheck className="h-4 w-4 text-emerald-700" />
                   )}
-                  KẾT QUẢ NHẬN DIỆN QUÁ TẢI · {state.profile.fullName} ({state.profile.grade})
+                  Kết quả nhận diện quá tải · {state.profile.fullName} ({state.profile.grade})
                 </div>
                 <h3 className="mt-1 text-xl font-extrabold text-stone-900">{ov.levelLabel}</h3>
                 <p className="mt-1 text-sm font-semibold text-stone-800">{ov.headline}</p>
                 <p className="mt-1 text-xs leading-relaxed text-stone-600">{ov.explanation}</p>
               </div>
 
-              <div className="rounded-2xl border border-amber-300 bg-white px-5 py-3 text-center shadow-sm">
+              <div className="rounded-2xl border border-amber-200 bg-white px-5 py-3 text-center shadow-xs">
                 <div className="text-[11px] font-bold text-stone-500">Chỉ số quá tải</div>
                 <div
                   className={`text-3xl font-extrabold tabular-nums ${
@@ -180,10 +182,10 @@ export const BehaviorPage: React.FC<{
 
             {/* Tóm tắt Test hành vi gần nhất */}
             {a.latestTestResult ? (
-              <div className="mt-4 rounded-xl border border-amber-200 bg-white/95 p-3.5">
+              <div className="mt-4 rounded-xl border border-stone-200 bg-white p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <ClipboardCheck className="h-4 w-4 text-orange-600" />
+                    <ClipboardCheck className="h-4 w-4 text-orange-700" />
                     <span className="font-bold text-stone-900">
                       Test hành vi ({formatDateVN(a.latestTestResult.date)}):{' '}
                       <strong className="text-orange-700">{a.latestTestResult.percentage}%</strong> —{' '}
@@ -211,7 +213,7 @@ export const BehaviorPage: React.FC<{
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
                           <div
                             className={`h-full rounded-full ${
-                              pct >= 65 ? 'bg-orange-600' : pct >= 40 ? 'bg-amber-400' : 'bg-teal-600'
+                              pct >= 65 ? 'bg-rose-600' : pct >= 40 ? 'bg-amber-500' : 'bg-emerald-600'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -242,7 +244,7 @@ export const BehaviorPage: React.FC<{
               <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-xs text-stone-500">
                   <span>Phương án mở</span>
-                  <Layers className="h-3.5 w-3.5 text-orange-600" />
+                  <Layers className="h-3.5 w-3.5 text-orange-700" />
                 </div>
                 <div className="mt-1 text-lg font-extrabold text-stone-900 tabular-nums">
                   {a.consideringCount}{' '}
@@ -255,7 +257,7 @@ export const BehaviorPage: React.FC<{
               <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-xs text-stone-500">
                   <span>Phương thức quan tâm</span>
-                  <GraduationCap className="h-3.5 w-3.5 text-amber-600" />
+                  <GraduationCap className="h-3.5 w-3.5 text-orange-700" />
                 </div>
                 <div className="mt-1 text-lg font-extrabold text-stone-900 tabular-nums">
                   {a.interestedMethodsCount}{' '}
@@ -266,7 +268,7 @@ export const BehaviorPage: React.FC<{
               <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-xs text-stone-500">
                   <span>Dao động trạng thái</span>
-                  <RefreshCw className="h-3.5 w-3.5 text-orange-600" />
+                  <RefreshCw className="h-3.5 w-3.5 text-orange-700" />
                 </div>
                 <div className="mt-1 text-lg font-extrabold text-stone-900 tabular-nums">
                   {a.totalStatusChanges} lần{' '}
@@ -279,7 +281,7 @@ export const BehaviorPage: React.FC<{
               <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-xs text-stone-500">
                   <span>Tự tin / Phân vân</span>
-                  <Clock className="h-3.5 w-3.5 text-teal-700" />
+                  <Clock className="h-3.5 w-3.5 text-emerald-700" />
                 </div>
                 <div className="mt-1 text-lg font-extrabold text-stone-900 tabular-nums">
                   {a.currentConfidence || '—'}/5{' '}
@@ -290,7 +292,7 @@ export const BehaviorPage: React.FC<{
               </div>
             </div>
 
-            {/* 5 thành phần chấm điểm thuật toán (thu gọn, bấm vào để xem chi tiết từng chỉ số) */}
+            {/* 5 thành phần chấm điểm thuật toán */}
             <div className="mt-4 border-t border-stone-200/80 pt-4">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
                 {ov.components.map((comp) => {
@@ -303,7 +305,7 @@ export const BehaviorPage: React.FC<{
                       onClick={() => setActiveCompId(isActive ? null : comp.id)}
                       className={`rounded-xl border p-3 text-left transition-colors ${
                         isActive
-                          ? 'border-orange-500 bg-orange-50/60'
+                          ? 'border-amber-500 bg-amber-50/70'
                           : 'border-stone-200 bg-white hover:border-amber-300'
                       }`}
                     >
@@ -316,7 +318,7 @@ export const BehaviorPage: React.FC<{
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
                         <div
                           className={`h-full rounded-full ${
-                            pct >= 70 ? 'bg-orange-600' : pct >= 45 ? 'bg-amber-400' : 'bg-teal-600'
+                            pct >= 70 ? 'bg-rose-600' : pct >= 45 ? 'bg-amber-500' : 'bg-emerald-600'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -330,7 +332,7 @@ export const BehaviorPage: React.FC<{
               </div>
 
               {activeCompId && (
-                <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-xs text-stone-800">
+                <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs text-stone-800">
                   {ov.components
                     .filter((c) => c.id === activeCompId)
                     .map((c) => (
@@ -359,16 +361,16 @@ export const BehaviorPage: React.FC<{
           <section className="rounded-2xl border border-stone-200 bg-white p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-                <LifeBuoy className="h-4 w-4 text-orange-600" />
+                <LifeBuoy className="h-4 w-4 text-orange-700" />
                 Đề xuất hỗ trợ phù hợp cho bạn
               </h3>
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => onOpenDeepAnalysis('strategy')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-stone-950 px-4 py-2 text-xs font-extrabold text-amber-300 shadow-sm transition-colors hover:bg-stone-900 hover:text-amber-200"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-orange-600"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  <Sparkles className="h-3.5 w-3.5" />
                   Khám phá phân tích chuyên sâu
                 </button>
                 <button
@@ -382,61 +384,100 @@ export const BehaviorPage: React.FC<{
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {/* 2 phương án mặc định luôn hiển thị dẫn trực tiếp tới trang con */}
-              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-white to-orange-50/70 p-4 shadow-xs">
+              {/* Kết nối Mạng lưới cố vấn */}
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-amber-500 bg-gradient-to-br from-amber-50 via-white to-orange-50/40 p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-stone-950">
-                      <GraduationCap className="h-4 w-4 text-orange-600" />
-                      Tham khảo chiến lược xét tuyển
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-stone-900">
+                      <Users className="h-4 w-4 text-orange-700" />
+                      Mạng lưới cố vấn – Kết nối người trong cuộc
                     </h4>
-                    <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-stone-950">
-                      Năm 2027
-                    </span>
+                    <span className="text-[11px] font-bold text-orange-700">Cố vấn 1:1 & Nhóm</span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-stone-700">
-                    Phân tích hồ sơ theo lộ trình Bộ GD&ĐT 3 năm gần nhất, lập Bản cam kết điểm số
-                    mục tiêu và xem Bản đồ nghề nghiệp (xu thế & mức lương).
+                  <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                    Tham gia nhóm tư vấn theo ngành, gửi câu hỏi cho cựu học sinh/sinh viên và xem
+                    đề xuất điều chỉnh nguyện vọng dành riêng cho bạn.
                   </p>
                 </div>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenDeepAnalysis('strategy')}
-                    className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-700 hover:underline"
-                  >
-                    Tham khảo chiến lược xét tuyển
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenDeepAnalysis('network')}
+                  className="inline-flex w-fit items-center gap-1 text-xs font-extrabold text-orange-700 hover:underline"
+                >
+                  Mở Mạng lưới cố vấn <ArrowRight className="h-3.5 w-3.5" />
+                </button>
               </div>
 
-              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-stone-900 bg-stone-950 p-4 text-white shadow-sm">
+              {/* Sổ tay hỏi đáp người trong cuộc */}
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border-2 border-teal-300 bg-teal-50/40 p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-amber-300">
-                      <Bot className="h-4 w-4 text-amber-400" />
-                      Gặp gỡ chuyên gia tư vấn ảo
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-stone-900">
+                      <BookOpen className="h-4 w-4 text-teal-700" />
+                      Sổ tay hỏi – đáp người trong cuộc
                     </h4>
-                    <span className="rounded bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[10px] font-extrabold text-stone-950">
-                      Phòng tư vấn AI
-                    </span>
+                    <span className="text-[11px] font-bold text-teal-700">Thư viện Q&A</span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-stone-300">
-                    Trò chuyện trực tiếp với trợ lý AI đóng vai chuyên gia tư vấn đầu ngành — tự đọc
-                    hồ sơ sẵn có để giải đáp băn khoăn và đưa ra nhận định sát nhất.
+                  <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                    Tra cứu chia sẻ thực tế theo 5 nhóm ngành và 8 chủ đề học tập, chi phí, ngoại
+                    ngữ, việc làm — đánh giá lại mức độ tự tin ngay sau khi đọc.
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenDeepAnalysis('handbook')}
+                  className="inline-flex w-fit items-center gap-1 text-xs font-extrabold text-teal-700 hover:underline"
+                >
+                  Mở Sổ tay hỏi – đáp <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Tham khảo chiến lược xét tuyển */}
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-amber-200 bg-white p-4">
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenDeepAnalysis('advisor')}
-                    className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-400 hover:text-amber-300 hover:underline"
-                  >
-                    Gặp gỡ chuyên gia tư vấn ảo
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-stone-900">
+                      <GraduationCap className="h-4 w-4 text-orange-700" />
+                      Tham khảo chiến lược xét tuyển
+                    </h4>
+                    <span className="text-[11px] font-bold text-stone-500">Năm 2027</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                    Phân tích hồ sơ theo lộ trình Bộ GD&ĐT 3 năm gần nhất, lập Bản cam kết điểm số
+                    mục tiêu và xem Bản đồ nghề nghiệp.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenDeepAnalysis('strategy')}
+                  className="inline-flex w-fit items-center gap-1 text-xs font-extrabold text-orange-700 hover:underline"
+                >
+                  Tham khảo chiến lược xét tuyển <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Phòng tư vấn ảo */}
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-stone-900 bg-stone-950 p-4 text-white">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-amber-200">
+                      <Bot className="h-4 w-4 text-amber-300" />
+                      Gặp gỡ chuyên gia tư vấn ảo
+                    </h4>
+                    <span className="text-[11px] font-bold text-amber-300">Phòng tư vấn</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-300">
+                    Trò chuyện nhanh để giải đáp băn khoăn về chiến lược chọn trường, phương thức và
+                    phân bổ ôn thi từ hồ sơ sẵn có.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenDeepAnalysis('advisor')}
+                  className="inline-flex w-fit items-center gap-1 text-xs font-extrabold text-amber-300 hover:text-white hover:underline"
+                >
+                  Gặp gỡ chuyên gia tư vấn ảo <ArrowRight className="h-3.5 w-3.5" />
+                </button>
               </div>
 
               {ov.supportActions.map((act) => (
@@ -444,7 +485,7 @@ export const BehaviorPage: React.FC<{
                   key={act.id}
                   className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${
                     act.priority === 'urgent'
-                      ? 'border-orange-300 bg-orange-50/40'
+                      ? 'border-amber-300 bg-amber-50/40'
                       : 'border-stone-200 bg-stone-50/60'
                   }`}
                 >
@@ -454,10 +495,10 @@ export const BehaviorPage: React.FC<{
                       <span
                         className={`text-[11px] font-extrabold ${
                           act.priority === 'urgent'
-                            ? 'text-orange-700'
+                            ? 'text-rose-700'
                             : act.priority === 'recommended'
-                            ? 'text-amber-700'
-                            : 'text-teal-700'
+                            ? 'text-orange-700'
+                            : 'text-emerald-700'
                         }`}
                       >
                         {act.priority === 'urgent'
@@ -471,23 +512,21 @@ export const BehaviorPage: React.FC<{
                   </div>
 
                   {act.targetPage && act.actionLabel && (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(act.targetPage!)}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 hover:underline"
-                      >
-                        {act.actionLabel}
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(act.targetPage!)}
+                      className="inline-flex w-fit items-center gap-1 text-xs font-bold text-orange-700 hover:underline"
+                    >
+                      {act.actionLabel}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   )}
                 </div>
               ))}
             </div>
           </section>
 
-          {/* Khu vực biểu đồ gộp tab gọn gàng */}
+          {/* Khu vực biểu đồ */}
           <section className="rounded-2xl border border-stone-200 bg-white p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-base font-bold text-stone-900">Biểu đồ diễn biến theo thời gian</h3>
@@ -505,7 +544,7 @@ export const BehaviorPage: React.FC<{
                     onClick={() => setChartTab(k)}
                     className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors ${
                       chartTab === k
-                        ? 'bg-amber-400 text-stone-950 shadow-sm'
+                        ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
@@ -520,7 +559,7 @@ export const BehaviorPage: React.FC<{
             {chartTab === 'options' && (
               <SingleTrendChart
                 points={optionTrendPoints}
-                color="#d97706"
+                color="#ea580c"
                 metricLabel="Số phương án"
                 suffix=" phương án"
               />
@@ -538,7 +577,7 @@ export const BehaviorPage: React.FC<{
                       type="button"
                       onClick={() => setFreqTab('week')}
                       className={`rounded-md px-2.5 py-1 text-xs font-bold ${
-                        freqTab === 'week' ? 'bg-amber-400 text-stone-950 shadow-sm' : 'text-stone-600'
+                        freqTab === 'week' ? 'bg-orange-600 text-white shadow-xs' : 'text-stone-600'
                       }`}
                     >
                       Tuần
@@ -547,7 +586,7 @@ export const BehaviorPage: React.FC<{
                       type="button"
                       onClick={() => setFreqTab('month')}
                       className={`rounded-md px-2.5 py-1 text-xs font-bold ${
-                        freqTab === 'month' ? 'bg-amber-400 text-stone-950 shadow-sm' : 'text-stone-600'
+                        freqTab === 'month' ? 'bg-orange-600 text-white shadow-xs' : 'text-stone-600'
                       }`}
                     >
                       Tháng
@@ -556,17 +595,17 @@ export const BehaviorPage: React.FC<{
                 </div>
                 <FrequencyBarChart
                   entries={freqTab === 'week' ? a.changesByWeek : a.changesByMonth}
-                  color="#ea580c"
+                  color="#d97706"
                 />
               </div>
             )}
           </section>
 
-          {/* Chi tiết tín hiệu & bảng thời gian cân nhắc (thu gọn mặc định cho đỡ rối) */}
+          {/* Chi tiết tín hiệu & bảng thời gian cân nhắc */}
           <section className="rounded-2xl border border-stone-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Compass className="h-4 w-4 text-orange-600" />
+                <Compass className="h-4 w-4 text-orange-700" />
                 <h3 className="text-base font-bold text-stone-900">
                   Chi tiết tín hiệu ({a.signals.length}) & Thời gian cân nhắc
                 </h3>
@@ -575,7 +614,7 @@ export const BehaviorPage: React.FC<{
               <button
                 type="button"
                 onClick={() => setShowAdvanced((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-stone-800 hover:bg-amber-100"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-amber-50/70 px-3 py-1.5 text-xs font-bold text-stone-900 hover:bg-amber-100"
               >
                 {showAdvanced ? (
                   <>
@@ -598,7 +637,7 @@ export const BehaviorPage: React.FC<{
                     a.signals.map((sig) => (
                       <div
                         key={sig.id}
-                        className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5"
+                        className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5"
                       >
                         <Compass className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
                         <div>
@@ -610,7 +649,7 @@ export const BehaviorPage: React.FC<{
                       </div>
                     ))
                   ) : (
-                    <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5">
+                    <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                       <p className="text-xs font-semibold text-stone-800">
                         Chưa ghi nhận tín hiệu bất thường nào. Tiếp tục theo dõi định kỳ.
@@ -623,7 +662,7 @@ export const BehaviorPage: React.FC<{
                   <div className="overflow-x-auto rounded-xl border border-stone-200">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-amber-300">
+                        <tr className="border-b border-stone-200 bg-stone-900 text-xs font-bold text-white">
                           <th className="px-4 py-2.5">Ngành & Trường</th>
                           <th className="px-4 py-2.5">Trạng thái</th>
                           <th className="px-4 py-2.5">Thời gian</th>
@@ -634,7 +673,7 @@ export const BehaviorPage: React.FC<{
                         {a.optionDurations.map((d) => {
                           const st = STATUS_META[d.status];
                           return (
-                            <tr key={d.id} className="hover:bg-amber-50/40">
+                            <tr key={d.id} className="hover:bg-amber-50/30">
                               <td className="px-4 py-2.5">
                                 <div className="font-semibold text-stone-900">{d.title}</div>
                                 <div className="text-xs text-stone-500">{d.university}</div>

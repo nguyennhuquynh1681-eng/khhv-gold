@@ -58,9 +58,9 @@ export const BehaviorTestPage: React.FC<{
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950/90 p-5 text-white shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950/90 p-5 text-white shadow-md">
         <div>
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
             Mục 1 · Khảo sát hành vi lựa chọn
           </div>
           <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">Test hành vi</h2>
@@ -72,7 +72,7 @@ export const BehaviorTestPage: React.FC<{
         <button
           type="button"
           onClick={() => onNavigate('profile')}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-stone-950 shadow-sm hover:bg-amber-300"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold text-stone-950 shadow-sm hover:bg-amber-100"
         >
           Sang bước Hồ sơ
           <ArrowRight className="h-3.5 w-3.5" />
@@ -81,9 +81,9 @@ export const BehaviorTestPage: React.FC<{
 
       {/* Thanh tóm tắt gọn lần test gần nhất (nếu có) */}
       {latestResult && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-stone-800 tabular-nums">
-            <ClipboardCheck className="h-4 w-4 text-orange-600" />
+            <ClipboardCheck className="h-4 w-4 text-orange-700" />
             <span>
               Lần test gần nhất ({formatDateVN(latestResult.date)}):{' '}
               <strong className="text-orange-700">{latestResult.percentage}%</strong> —{' '}
@@ -130,7 +130,7 @@ export const BehaviorTestPage: React.FC<{
         <div className="sticky top-14 z-10 -mx-5 -mt-5 rounded-t-2xl border-b border-stone-100 bg-white/95 px-5 py-3.5 backdrop-blur lg:top-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-sm font-bold text-stone-900">
-              <ClipboardCheck className="h-4 w-4 text-orange-600" />
+              <ClipboardCheck className="h-4 w-4 text-orange-700" />
               Hoàn thành 10 câu (thang 1–5)
             </span>
             <span className="text-xs font-extrabold text-orange-700 tabular-nums">
@@ -139,7 +139,7 @@ export const BehaviorTestPage: React.FC<{
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-all duration-200"
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-200"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -158,7 +158,7 @@ export const BehaviorTestPage: React.FC<{
               <div
                 key={q.id}
                 className={`rounded-xl border p-4 transition-colors ${
-                  selected ? 'border-amber-300 bg-amber-50/30' : 'border-stone-200 bg-stone-50/40'
+                  selected ? 'border-amber-200 bg-amber-50/30' : 'border-stone-200 bg-stone-50/40'
                 }`}
               >
                 <div className="text-[11px] font-bold text-stone-500">

@@ -164,7 +164,7 @@ export const AdmissionStrategyPanel: React.FC<{
   return (
     <div className="space-y-5">
       {/* 1. Phân tích hồ sơ & Đề xuất phương án (Năm hiện hành 2027) */}
-      <section className="rounded-2xl border border-amber-300 bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-3">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-orange-700">
@@ -182,7 +182,7 @@ export const AdmissionStrategyPanel: React.FC<{
               {analysis.keyHighlights.map((hl) => (
                 <span
                   key={hl}
-                  className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-stone-900 tabular-nums"
+                  className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-stone-900 tabular-nums"
                 >
                   {hl}
                 </span>
@@ -201,7 +201,7 @@ export const AdmissionStrategyPanel: React.FC<{
                 onClick={() => setActiveRoadmapIdx(isOpen ? null : idx)}
                 className={`cursor-pointer rounded-xl border p-3 transition-colors ${
                   idx === 0
-                    ? 'border-orange-400 bg-orange-50/60'
+                    ? 'border-amber-300 bg-amber-50/60'
                     : 'border-stone-200 bg-stone-50/70 hover:border-amber-300'
                 }`}
               >
@@ -226,7 +226,7 @@ export const AdmissionStrategyPanel: React.FC<{
 
         {/* Nhận định gọn */}
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5 text-xs text-stone-800">
-          <strong className="text-orange-800">Nhận định năm 2027 ({state.profile.fullName}): </strong>
+          <strong className="text-stone-900">Nhận định năm 2027 ({state.profile.fullName}): </strong>
           {analysis.overloadWarning}
         </div>
 
@@ -250,7 +250,7 @@ export const AdmissionStrategyPanel: React.FC<{
                   key={rec.code}
                   className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors ${
                     checked
-                      ? 'border-orange-500 bg-orange-50/40'
+                      ? 'border-amber-500 bg-amber-50/40'
                       : 'border-stone-200 bg-white hover:border-amber-300'
                   }`}
                 >
@@ -279,7 +279,7 @@ export const AdmissionStrategyPanel: React.FC<{
                       onClick={() => togglePickedMethod(rec.code)}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
                         checked
-                          ? 'bg-orange-600 text-white hover:bg-orange-700'
+                          ? 'bg-orange-600 text-white hover:bg-stone-900'
                           : 'border border-stone-300 bg-white text-stone-800 hover:bg-amber-50'
                       }`}
                     >
@@ -294,7 +294,7 @@ export const AdmissionStrategyPanel: React.FC<{
 
           {/* Mục con chi tiết khi bấm vào phương thức */}
           {activeMethodDetail && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-3.5 text-xs">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <strong className="text-stone-900">
                   Chi tiết chỉ số: Mã {activeMethodDetail.code} — {activeMethodDetail.name}
@@ -320,12 +320,12 @@ export const AdmissionStrategyPanel: React.FC<{
                 value={customMethodInput}
                 onChange={(e) => setCustomMethodInput(e.target.value)}
                 placeholder="Tự nhập phương thức xét tuyển tùy ý (VD: Xét học bạ + phỏng vấn, Xét chứng chỉ A-Level...)"
-                className="min-w-[220px] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-orange-600 focus:outline-none"
+                className="min-w-[220px] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-amber-500 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!customMethodInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-stone-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-stone-300 hover:bg-orange-700 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Thêm tự nhập
@@ -337,14 +337,14 @@ export const AdmissionStrategyPanel: React.FC<{
                 {customMethods.map((cm) => (
                   <span
                     key={cm}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-900"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-xs font-bold text-teal-900"
                   >
                     {cm}
                     <button
                       type="button"
                       onClick={() => onRemoveCustomMethod(cm)}
                       aria-label={`Xóa ${cm}`}
-                      className="text-teal-700 hover:text-rose-700"
+                      className="text-orange-700 hover:text-rose-700"
                     >
                       ×
                     </button>
@@ -374,7 +374,7 @@ export const AdmissionStrategyPanel: React.FC<{
       <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-800">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-stone-900">
               <ShieldCheck className="h-4 w-4" />
               CHIẾN LƯỢC 2 · BẢN CAM KẾT ĐIỂM SỐ (NĂM 2027)
             </div>
@@ -389,7 +389,7 @@ export const AdmissionStrategyPanel: React.FC<{
               Đã ký ({formatDateVN(commitment.acceptedAt)})
             </span>
           ) : (
-            <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900">
+            <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-stone-900">
               Chờ xác nhận ký cam kết
             </span>
           )}
@@ -406,7 +406,7 @@ export const AdmissionStrategyPanel: React.FC<{
                   onClick={() => setActiveCommitmentMetric(isSelected ? null : m.key)}
                   className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors ${
                     isSelected
-                      ? 'border-orange-500 bg-orange-50/60'
+                      ? 'border-amber-500 bg-amber-50/60'
                       : 'border-stone-200 bg-amber-50/20 hover:border-amber-300'
                   }`}
                 >
@@ -424,7 +424,7 @@ export const AdmissionStrategyPanel: React.FC<{
 
           {/* Ô con chỉnh sửa chi tiết chỉ số vừa bấm */}
           {activeCommitmentMetric && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50/50 p-3.5">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
               {COMMITMENT_METRICS.filter((m) => m.key === activeCommitmentMetric).map((m) => (
                 <div key={m.key} className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -438,7 +438,7 @@ export const AdmissionStrategyPanel: React.FC<{
                       onChange={(e) =>
                         setDraftTargets((prev) => ({ ...prev, [m.key]: e.target.value }))
                       }
-                      className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm font-bold text-stone-900 focus:border-orange-600 focus:outline-none"
+                      className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm font-bold text-stone-900 focus:border-amber-500 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -466,7 +466,7 @@ export const AdmissionStrategyPanel: React.FC<{
             </span>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-extrabold text-amber-300 hover:bg-stone-800"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-extrabold text-stone-300 hover:bg-orange-700"
             >
               <CheckCircle2 className="h-4 w-4" />
               {commitment?.signed ? 'Cập nhật cam kết' : 'Ký cam kết điểm số'}
@@ -476,14 +476,14 @@ export const AdmissionStrategyPanel: React.FC<{
       </section>
 
       {/* 3. Bản đồ nghề nghiệp (CSS selector 1) - Tên ngành nghề gọn ở góc, bấm vào hiện chi tiết chính giữa màn hình */}
-      <section className="overflow-hidden rounded-2xl border border-amber-400/50 bg-white shadow-md">
+      <section className="overflow-hidden rounded-2xl border border-amber-400/40 bg-white shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-950 px-5 py-3.5 text-white">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950">
               <Compass className="h-4 w-4" />
             </span>
             <div>
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
                 Chiến lược 3 · Bản đồ nghề nghiệp
               </div>
               <h3 className="text-sm font-extrabold text-white sm:text-base">
@@ -491,7 +491,7 @@ export const AdmissionStrategyPanel: React.FC<{
               </h3>
             </div>
           </div>
-          <span className="rounded-lg border border-amber-400/40 bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-amber-300 tabular-nums">
+          <span className="rounded-lg border border-amber-400/40 bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-stone-300 tabular-nums">
             {careerMap.length} ngành mục tiêu
           </span>
         </div>
@@ -518,7 +518,7 @@ export const AdmissionStrategyPanel: React.FC<{
                   <div className="flex min-w-0 items-center gap-2">
                     <Briefcase
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        isActive ? 'text-amber-400' : 'text-orange-600'
+                        isActive ? 'text-amber-200' : 'text-orange-700'
                       }`}
                     />
                     <span className="truncate text-xs font-extrabold">{item.field}</span>
@@ -526,8 +526,8 @@ export const AdmissionStrategyPanel: React.FC<{
                   <span
                     className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
                       isActive
-                        ? 'bg-amber-400 text-stone-950'
-                        : 'border border-amber-300 bg-amber-50 text-orange-800'
+                        ? 'bg-orange-600 text-white'
+                        : 'border border-amber-200 bg-amber-50 text-stone-900'
                     }`}
                   >
                     {item.fitScore}%
@@ -540,7 +540,7 @@ export const AdmissionStrategyPanel: React.FC<{
           {/* Khung tóm tắt nhanh cạnh góc danh mục */}
           <div className="flex flex-col justify-between rounded-xl border border-stone-200 bg-gradient-to-br from-amber-50/50 via-white to-stone-50 p-4 lg:col-span-7">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-md bg-stone-950 px-2.5 py-1 text-[11px] font-extrabold text-amber-300">
+              <div className="inline-flex items-center gap-1.5 rounded-md bg-stone-950 px-2.5 py-1 text-[11px] font-extrabold text-stone-300">
                 <TrendingUp className="h-3.5 w-3.5" />
                 Tổng quan định hướng 2027
               </div>
@@ -559,7 +559,7 @@ export const AdmissionStrategyPanel: React.FC<{
                     key={top.id}
                     type="button"
                     onClick={() => setActiveCareerId(top.id)}
-                    className="rounded-xl border border-amber-300/80 bg-white p-3 text-left transition-all hover:border-orange-500 hover:shadow-xs"
+                    className="rounded-xl border border-amber-200/80 bg-white p-3 text-left transition-all hover:border-amber-500 hover:shadow-xs"
                   >
                     <div className="text-[10px] font-bold text-stone-500">{top.sourceLabel}</div>
                     <div className="mt-0.5 truncate text-xs font-extrabold text-stone-950">
@@ -605,13 +605,13 @@ export const AdmissionStrategyPanel: React.FC<{
             {/* Header cửa sổ chính giữa */}
             <div className="flex flex-wrap items-start justify-between gap-3 bg-stone-950 px-5 py-4 text-white">
               <div>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold text-amber-400">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold text-amber-200">
                   <span>{activeCareerDetail.sourceLabel}</span>
                   <span aria-hidden="true">·</span>
                   <span>Hợp hồ sơ {activeCareerDetail.fitScore}%</span>
                 </div>
                 <h4 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-white sm:text-xl">
-                  <Briefcase className="h-5 w-5 shrink-0 text-amber-400" />
+                  <Briefcase className="h-5 w-5 shrink-0 text-amber-200" />
                   {activeCareerDetail.field}
                 </h4>
               </div>
@@ -620,7 +620,7 @@ export const AdmissionStrategyPanel: React.FC<{
                 type="button"
                 onClick={() => setActiveCareerId(null)}
                 aria-label="Đóng chi tiết ngành nghề"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-stone-900 text-amber-300 hover:bg-amber-400 hover:text-stone-950"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-stone-900 text-stone-300 hover:bg-orange-600 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -636,7 +636,7 @@ export const AdmissionStrategyPanel: React.FC<{
                     onClick={() => setActiveCareerId(c.id)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
                       c.id === activeCareerDetail.id
-                        ? 'bg-stone-950 text-amber-300'
+                        ? 'bg-stone-950 text-stone-300'
                         : 'border border-stone-300 bg-white text-stone-700 hover:border-amber-400'
                     }`}
                   >
@@ -649,7 +649,7 @@ export const AdmissionStrategyPanel: React.FC<{
             {/* 4 mục con chi tiết từng chỉ số */}
             <div className="grid grid-cols-1 gap-3.5 p-5 md:grid-cols-2">
               {/* Chỉ số 1: Xu thế thị trường */}
-              <div className="rounded-xl border border-amber-300 bg-amber-50/45 p-4">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/45 p-4">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-orange-700">
                   <TrendingUp className="h-4 w-4" />
                   CHỈ SỐ 1 · XU THẾ THỊ TRƯỜNG
@@ -673,13 +673,13 @@ export const AdmissionStrategyPanel: React.FC<{
                       label: '0–2 năm',
                       text: activeCareerDetail.salaryFresh,
                       width: activeCareerDetail.salaryBarFresh,
-                      color: 'bg-amber-400',
+                      color: 'bg-orange-600',
                     },
                     {
                       label: '3–5 năm',
                       text: activeCareerDetail.salaryMid,
                       width: activeCareerDetail.salaryBarMid,
-                      color: 'bg-orange-500',
+                      color: 'bg-orange-600',
                     },
                     {
                       label: '>5 năm',
@@ -711,7 +711,7 @@ export const AdmissionStrategyPanel: React.FC<{
                     <Sparkles className="h-4 w-4" />
                     CHỈ SỐ 3 · ĐỘ KHỚP HỒ SƠ
                   </span>
-                  <span className="rounded-md bg-stone-950 px-2 py-0.5 text-xs font-extrabold text-amber-300 tabular-nums">
+                  <span className="rounded-md bg-stone-950 px-2 py-0.5 text-xs font-extrabold text-stone-300 tabular-nums">
                     {activeCareerDetail.fitScore}%
                   </span>
                 </div>
@@ -738,7 +738,7 @@ export const AdmissionStrategyPanel: React.FC<{
                   {activeCareerDetail.roles.map((r) => (
                     <span
                       key={r}
-                      className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-stone-900"
+                      className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-stone-900"
                     >
                       {r}
                     </span>
@@ -751,7 +751,7 @@ export const AdmissionStrategyPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => setActiveCareerId(null)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-950 px-4 py-2 text-xs font-extrabold text-amber-300 hover:bg-stone-900"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-950 px-4 py-2 text-xs font-extrabold text-stone-300 hover:bg-stone-900"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Đóng bảng chi tiết

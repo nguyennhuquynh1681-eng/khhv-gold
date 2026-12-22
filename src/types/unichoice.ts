@@ -89,6 +89,7 @@ export interface AdmissionOption {
   decidedDate: string;
   scores: Record<CriteriaKey, number>;
   compareNote: string;
+  estimatedTuition?: string;
   statusHistory: StatusHistoryItem[];
 }
 

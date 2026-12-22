@@ -143,7 +143,7 @@ export const ProfilePage: React.FC<{
 
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-stone-950 px-4 py-2.5 text-xs font-extrabold text-amber-300 shadow-sm hover:bg-stone-900"
+          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-stone-950 px-4 py-2.5 text-xs font-extrabold text-stone-300 shadow-sm hover:bg-stone-900"
         >
           Lưu & Sang Phương thức & Nhật ký
           <ArrowRight className="h-3.5 w-3.5" />
@@ -154,7 +154,7 @@ export const ProfilePage: React.FC<{
       <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
           <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-            <BookOpenCheck className="h-4 w-4 text-orange-600" />
+            <BookOpenCheck className="h-4 w-4 text-orange-700" />
             1. Năng lực học tập & Điểm thi
           </h3>
           <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-stone-600 tabular-nums">
@@ -165,7 +165,7 @@ export const ProfilePage: React.FC<{
             )}
             {bestMock && (
               <span>
-                Thi thử cao nhất: <strong className="text-teal-800">{bestMock}/30</strong>
+                Thi thử cao nhất: <strong className="text-stone-900">{bestMock}/30</strong>
               </span>
             )}
           </div>
@@ -186,7 +186,7 @@ export const ProfilePage: React.FC<{
             ).map(([key, label]) => (
               <label
                 key={key}
-                className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-orange-500 focus-within:bg-white"
+                className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-amber-500 focus-within:bg-white"
               >
                 <span className="text-xs font-bold text-stone-700">{label}</span>
                 <input
@@ -220,7 +220,7 @@ export const ProfilePage: React.FC<{
                 })
               }
               placeholder="Ghi chú tổ hợp (VD: Khối A01 / D01)"
-              className="w-full rounded-lg border border-stone-200 px-3 py-1.5 text-xs focus:border-orange-600 focus:outline-none sm:w-64"
+              className="w-full rounded-lg border border-stone-200 px-3 py-1.5 text-xs focus:border-amber-500 focus:outline-none sm:w-64"
             />
           </div>
 
@@ -235,7 +235,7 @@ export const ProfilePage: React.FC<{
             ).map(([key, label]) => (
               <label
                 key={key}
-                className="flex flex-col rounded-xl border border-stone-200 bg-stone-50/70 p-3 focus-within:border-orange-500 focus-within:bg-white"
+                className="flex flex-col rounded-xl border border-stone-200 bg-stone-50/70 p-3 focus-within:border-amber-500 focus-within:bg-white"
               >
                 <span className="text-xs font-bold text-stone-700">{label}</span>
                 <input
@@ -259,7 +259,7 @@ export const ProfilePage: React.FC<{
             Điểm kỳ thi Đánh giá năng lực / Đánh giá tư duy (Nếu có)
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-orange-500 focus-within:bg-white">
+            <label className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-amber-500 focus-within:bg-white">
               <span className="text-xs font-bold text-stone-700">
                 Điểm HSA – ĐHQG Hà Nội (Thang 150)
               </span>
@@ -275,7 +275,7 @@ export const ProfilePage: React.FC<{
               />
             </label>
 
-            <label className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-orange-500 focus-within:bg-white">
+            <label className="flex flex-col rounded-xl border border-stone-200 bg-amber-50/35 p-3 focus-within:border-amber-500 focus-within:bg-white">
               <span className="text-xs font-bold text-stone-700">
                 Điểm TSA – ĐGTD Bách khoa Hà Nội (Thang 100)
               </span>
@@ -298,7 +298,7 @@ export const ProfilePage: React.FC<{
       <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
         <div className="border-b border-stone-100 pb-3">
           <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-            <Award className="h-4 w-4 text-orange-600" />
+            <Award className="h-4 w-4 text-orange-700" />
             2. Chứng chỉ & Thành tích
           </h3>
         </div>
@@ -313,7 +313,7 @@ export const ProfilePage: React.FC<{
               value={ap.certificates.ielts}
               onChange={(e) => updateCert('ielts', e.target.value)}
               placeholder="VD: 6.5, 7.5 hoặc Đang ôn"
-              className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-orange-600 focus:outline-none"
+              className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -326,7 +326,7 @@ export const ProfilePage: React.FC<{
               value={ap.certificates.sat}
               onChange={(e) => updateCert('sat', e.target.value)}
               placeholder="VD: 1420/1600 (bỏ trống nếu chưa có)"
-              className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-orange-600 focus:outline-none"
+              className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
             />
           </div>
         </div>
@@ -340,7 +340,7 @@ export const ProfilePage: React.FC<{
             value={ap.certificates.otherLanguages}
             onChange={(e) => updateCert('otherLanguages', e.target.value)}
             placeholder="Tự nhập chứng chỉ hoặc trình độ (VD: HSK 4, TOPIK 3, JLPT N3...)"
-            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-orange-600 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {OTHER_LANGUAGE_SUGGESTIONS.map((lang) => (
@@ -370,7 +370,7 @@ export const ProfilePage: React.FC<{
             value={ap.certificates.awards}
             onChange={(e) => updateCert('awards', e.target.value)}
             placeholder="Nhập các giải HSG cấp Tỉnh/Thành phố/Quốc gia, cuộc thi KHKT, học bổng, hoạt động ngoại khóa..."
-            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-orange-600 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
           />
         </div>
       </section>
@@ -379,7 +379,7 @@ export const ProfilePage: React.FC<{
       <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5">
         <div className="border-b border-stone-100 pb-3">
           <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-            <Compass className="h-4 w-4 text-orange-600" />
+            <Compass className="h-4 w-4 text-orange-700" />
             3. Sở thích, Môn yêu thích, Thế mạnh & Ngành nghề quan tâm
           </h3>
         </div>
@@ -387,7 +387,7 @@ export const ProfilePage: React.FC<{
         {/* Các môn yêu thích */}
         <div>
           <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-stone-800">
-            <GraduationCap className="h-3.5 w-3.5 text-amber-600" />
+            <GraduationCap className="h-3.5 w-3.5 text-orange-700" />
             Các môn học yêu thích
           </div>
           <div className="flex flex-wrap gap-2">
@@ -416,14 +416,14 @@ export const ProfilePage: React.FC<{
               onUpdateAcademicProfile({ ...ap, customFavoriteSubject: e.target.value })
             }
             placeholder="Tự nhập môn hoặc chủ đề yêu thích khác..."
-            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-orange-600 focus:outline-none"
+            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
           />
         </div>
 
         {/* Thế mạnh cá nhân */}
         <div className="border-t border-stone-100 pt-4">
           <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-stone-800">
-            <Sparkles className="h-3.5 w-3.5 text-orange-600" />
+            <Sparkles className="h-3.5 w-3.5 text-orange-700" />
             Thế mạnh của bản thân
           </div>
           <div className="flex flex-wrap gap-2">
@@ -436,7 +436,7 @@ export const ProfilePage: React.FC<{
                   onClick={() => toggleItem('strengths', tag)}
                   className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-amber-500 bg-amber-400 font-bold text-stone-950 shadow-sm'
+                      ? 'border-amber-500 bg-orange-600 font-bold text-stone-950 shadow-sm'
                       : 'border-stone-200 bg-white text-stone-700 hover:bg-amber-50'
                   }`}
                 >
@@ -450,14 +450,14 @@ export const ProfilePage: React.FC<{
             value={ap.customStrength}
             onChange={(e) => onUpdateAcademicProfile({ ...ap, customStrength: e.target.value })}
             placeholder="Tự nhập thế mạnh riêng (VD: Thuyết trình, Quản lý dự án, Thiết kế video...)"
-            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-orange-600 focus:outline-none"
+            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
           />
         </div>
 
         {/* Sở thích */}
         <div className="border-t border-stone-100 pt-4">
           <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-stone-800">
-            <Heart className="h-3.5 w-3.5 text-orange-600" />
+            <Heart className="h-3.5 w-3.5 text-orange-700" />
             Sở thích cá nhân (tự nhập hoặc chọn gợi ý)
           </div>
           <input
@@ -465,7 +465,7 @@ export const ProfilePage: React.FC<{
             value={ap.hobbies}
             onChange={(e) => onUpdateAcademicProfile({ ...ap, hobbies: e.target.value })}
             placeholder="Tự nhập sở thích của bạn..."
-            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-orange-600 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {HOBBY_SUGGESTIONS.map((hb) => (
@@ -490,11 +490,11 @@ export const ProfilePage: React.FC<{
         <div className="border-t border-stone-100 pt-4">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
-              <Briefcase className="h-3.5 w-3.5 text-orange-600" />
+              <Briefcase className="h-3.5 w-3.5 text-orange-700" />
               Lĩnh vực ngành nghề quan tâm (Gợi ý các ngành nổi hiện nay)
             </span>
             <span className="flex items-center gap-1 text-[11px] font-bold text-stone-500 tabular-nums">
-              <TrendingUp className="h-3.5 w-3.5 text-amber-600" />
+              <TrendingUp className="h-3.5 w-3.5 text-orange-700" />
               Đã chọn {ap.careerFields.length} lĩnh vực
             </span>
           </div>
@@ -526,13 +526,13 @@ export const ProfilePage: React.FC<{
               onUpdateAcademicProfile({ ...ap, customCareerField: e.target.value })
             }
             placeholder="Tự nhập thêm lĩnh vực / ngành học bạn quan tâm khác..."
-            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-orange-600 focus:outline-none"
+            className="mt-2.5 w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
           />
         </div>
       </section>
 
       {/* Nút hoàn tất chuyển sang Phương thức & Nhật ký */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
         <p className="text-xs font-medium text-stone-700">
           Sau khi điền xong Hồ sơ, hệ thống sẽ chuyển bạn sang bước chọn <strong>Phương thức xét tuyển & Nhật ký quyết định</strong>.
         </p>

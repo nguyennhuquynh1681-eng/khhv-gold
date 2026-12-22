@@ -29,7 +29,7 @@ const ScaleInput: React.FC<{
           const activeClass =
             tone === 'orange'
               ? 'border-orange-600 bg-orange-600 text-white'
-              : 'border-amber-500 bg-amber-400 text-stone-950';
+              : 'border-amber-500 bg-orange-600 text-white';
           return (
             <button
               key={num}
@@ -129,7 +129,7 @@ export const JournalModal: React.FC<{
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
               />
             </div>
 
@@ -141,7 +141,7 @@ export const JournalModal: React.FC<{
                 max={600}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm tabular-nums focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm tabular-nums focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
               />
             </div>
 
@@ -152,7 +152,7 @@ export const JournalModal: React.FC<{
                 placeholder="Ví dụ: Cân nhắc lại ngành CNTT và Kinh tế số"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
               />
             </div>
 
@@ -164,7 +164,7 @@ export const JournalModal: React.FC<{
                 placeholder="Nhập hoặc chọn"
                 value={optionName}
                 onChange={(e) => setOptionName(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
               />
               <datalist id="option-suggest-list">
                 {options.map((o) => (
@@ -178,7 +178,7 @@ export const JournalModal: React.FC<{
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               >
                 {ADMISSION_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -194,7 +194,7 @@ export const JournalModal: React.FC<{
                 rows={2}
                 value={interestReason}
                 onChange={(e) => setInterestReason(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -204,7 +204,7 @@ export const JournalModal: React.FC<{
                 rows={2}
                 value={hesitationFactors}
                 onChange={(e) => setHesitationFactors(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -214,7 +214,7 @@ export const JournalModal: React.FC<{
                 rows={2}
                 value={decisionReason}
                 onChange={(e) => setDecisionReason(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -224,7 +224,7 @@ export const JournalModal: React.FC<{
                 rows={2}
                 value={changeFactors}
                 onChange={(e) => setChangeFactors(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -242,7 +242,7 @@ export const JournalModal: React.FC<{
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
@@ -257,7 +257,7 @@ export const JournalModal: React.FC<{
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-900"
             >
               <Save className="h-4 w-4" />
               Lưu
@@ -391,7 +391,7 @@ export const OptionModal: React.FC<{
                 type="text"
                 value={university}
                 onChange={(e) => setUniversity(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -401,7 +401,7 @@ export const OptionModal: React.FC<{
                 type="text"
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -410,7 +410,7 @@ export const OptionModal: React.FC<{
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               >
                 {ADMISSION_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -425,7 +425,7 @@ export const OptionModal: React.FC<{
               <select
                 value={combo}
                 onChange={(e) => setCombo(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               >
                 {ADMISSION_COMBOS.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -446,7 +446,7 @@ export const OptionModal: React.FC<{
                 max={30}
                 value={benchmarkScore}
                 onChange={(e) => setBenchmarkScore(Number(e.target.value))}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm tabular-nums focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm tabular-nums focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -456,7 +456,7 @@ export const OptionModal: React.FC<{
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -466,7 +466,7 @@ export const OptionModal: React.FC<{
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as OptionStatus)}
-                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
                 >
                   <option value="considering">Đang cân nhắc</option>
                   <option value="priority">Ưu tiên</option>
@@ -490,7 +490,7 @@ export const OptionModal: React.FC<{
                       onClick={() => toggleStrengthTag(tag)}
                       className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-amber-500 bg-amber-400 font-bold text-stone-950'
+                          ? 'border-amber-500 bg-orange-600 font-bold text-stone-950'
                           : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-amber-50'
                       }`}
                     >
@@ -507,7 +507,7 @@ export const OptionModal: React.FC<{
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -530,7 +530,7 @@ export const OptionModal: React.FC<{
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-900"
             >
               <Save className="h-4 w-4" />
               Lưu
@@ -608,7 +608,7 @@ export const StatusChangeModal: React.FC<{
               <select
                 value={toStatus}
                 onChange={(e) => setToStatus(e.target.value as OptionStatus)}
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               >
                 {(Object.keys(STATUS_META) as OptionStatus[]).map((k) => (
                   <option key={k} value={k}>
@@ -624,7 +624,7 @@ export const StatusChangeModal: React.FC<{
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -635,7 +635,7 @@ export const StatusChangeModal: React.FC<{
                 placeholder="Ghi ngắn gọn nguyên nhân thay đổi..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
@@ -650,7 +650,7 @@ export const StatusChangeModal: React.FC<{
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-stone-950 hover:bg-amber-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-bold text-stone-950 hover:bg-stone-900"
             >
               <Check className="h-4 w-4" />
               Xác nhận
@@ -714,7 +714,7 @@ export const OptionHistoryModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800"
+            className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
           >
             Đóng
           </button>
@@ -770,7 +770,7 @@ export const ConfirmModal: React.FC<{
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               danger
                 ? 'bg-rose-600 text-white hover:bg-rose-700'
-                : 'bg-amber-400 text-stone-950 hover:bg-amber-500'
+                : 'bg-orange-600 text-white hover:bg-stone-900'
             }`}
           >
             {confirmLabel}
@@ -831,7 +831,7 @@ export const AccountSwitchModal: React.FC<{
       <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-200 bg-amber-50/80 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-stone-950 shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 shadow-sm">
               <Users className="h-4 w-4" />
             </div>
             <div>
@@ -874,8 +874,8 @@ export const AccountSwitchModal: React.FC<{
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${
                           isActive
-                            ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-stone-950'
-                            : 'bg-stone-800 text-amber-300'
+                            ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950'
+                            : 'bg-orange-700 text-stone-300'
                         }`}
                       >
                         {initial}
@@ -907,7 +907,7 @@ export const AccountSwitchModal: React.FC<{
                         <button
                           type="button"
                           onClick={() => onSwitch(acc.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-stone-800"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-stone-300 hover:bg-orange-700"
                         >
                           <ArrowLeftRight className="h-3.5 w-3.5" />
                           Chuyển sang
@@ -965,7 +965,7 @@ export const AccountSwitchModal: React.FC<{
                 setCreating(true);
                 setError('');
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/50 px-4 py-3 text-sm font-bold text-orange-800 hover:bg-amber-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/50 px-4 py-3 text-sm font-bold text-stone-900 hover:bg-amber-50"
             >
               <UserPlus className="h-4 w-4" />
               Tạo tài khoản học sinh mới
@@ -973,11 +973,11 @@ export const AccountSwitchModal: React.FC<{
           ) : (
             <form
               onSubmit={handleCreateSubmit}
-              className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/40 p-4"
+              className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4"
             >
               <div className="flex items-center justify-between">
                 <h4 className="flex items-center gap-1.5 text-sm font-bold text-stone-900">
-                  <UserPlus className="h-4 w-4 text-orange-600" />
+                  <UserPlus className="h-4 w-4 text-orange-700" />
                   Thông tin tài khoản mới
                 </h4>
                 <button
@@ -1005,7 +1005,7 @@ export const AccountSwitchModal: React.FC<{
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Ví dụ: Lê Thảo Vy"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
                   />
                 </div>
 
@@ -1018,7 +1018,7 @@ export const AccountSwitchModal: React.FC<{
                     value={studentCode}
                     onChange={(e) => setStudentCode(e.target.value)}
                     placeholder="Ví dụ: HS-12A2-019"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
                   />
                 </div>
 
@@ -1027,7 +1027,7 @@ export const AccountSwitchModal: React.FC<{
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value as StudentProfile['grade'])}
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
                   >
                     <option value="Lớp 10">Lớp 10</option>
                     <option value="Lớp 11">Lớp 11</option>
@@ -1044,7 +1044,7 @@ export const AccountSwitchModal: React.FC<{
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
                     placeholder="Ví dụ: Trường THPT Nguyễn Thị Minh Khai"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1055,7 +1055,7 @@ export const AccountSwitchModal: React.FC<{
                   onClick={() => setWithSample(false)}
                   className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     !withSample
-                      ? 'border-orange-600 bg-orange-50 font-bold text-orange-950'
+                      ? 'border-orange-600 bg-amber-50 font-bold text-orange-950'
                       : 'border-stone-200 bg-white text-stone-600 hover:border-amber-300'
                   }`}
                 >
@@ -1069,7 +1069,7 @@ export const AccountSwitchModal: React.FC<{
                   onClick={() => setWithSample(true)}
                   className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     withSample
-                      ? 'border-orange-600 bg-orange-50 font-bold text-orange-950'
+                      ? 'border-orange-600 bg-amber-50 font-bold text-orange-950'
                       : 'border-stone-200 bg-white text-stone-600 hover:border-amber-300'
                   }`}
                 >
@@ -1104,7 +1104,7 @@ export const AccountSwitchModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800"
+            className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
           >
             Đóng
           </button>

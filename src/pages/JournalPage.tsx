@@ -51,7 +51,7 @@ export const JournalPage: React.FC<{
               {formatDateVN(j.date)}
             </span>
             <span className="inline-flex items-center gap-1">
-              <GraduationCap className="h-3.5 w-3.5 text-amber-700" />
+              <GraduationCap className="h-3.5 w-3.5 text-orange-700" />
               {j.method}
             </span>
             {j.durationMinutes > 0 && (
@@ -88,15 +88,15 @@ export const JournalPage: React.FC<{
       </div>
 
       <div className="mt-3 flex flex-wrap gap-3 border-y border-stone-100 py-2.5 text-xs font-bold tabular-nums">
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-teal-900">
-          <ShieldCheck className="h-4 w-4 text-teal-700" />
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-teal-900">
+          <ShieldCheck className="h-4 w-4 text-orange-700" />
           Tự tin: {j.confidence}/5 ({SCALE_LABELS[j.confidence]})
         </span>
         <span
           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 ${
             j.confusion >= 4
               ? 'border-rose-300 bg-rose-50 text-rose-900'
-              : 'border-orange-300 bg-orange-50 text-orange-900'
+              : 'border-amber-200 bg-amber-50 text-stone-900'
           }`}
         >
           <HelpCircle className="h-4 w-4" />
@@ -106,28 +106,28 @@ export const JournalPage: React.FC<{
 
       <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
         <div className="flex items-start gap-2">
-          <Heart className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <Heart className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <div>
             <span className="text-xs font-bold text-stone-500">Quan tâm: </span>
             <span className="text-stone-800">{j.interestReason || '—'}</span>
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+          <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <div>
             <span className="text-xs font-bold text-stone-500">Phân vân: </span>
             <span className="text-stone-800">{j.hesitationFactors || '—'}</span>
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <div>
             <span className="text-xs font-bold text-stone-500">Chọn / loại: </span>
             <span className="text-stone-800">{j.decisionReason || '—'}</span>
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <div>
             <span className="text-xs font-bold text-stone-500">Thay đổi: </span>
             <span className="text-stone-800">{j.changeFactors || '—'}</span>
@@ -149,7 +149,7 @@ export const JournalPage: React.FC<{
   let groupedContent: React.ReactNode = null;
   if (!filtered.length) {
     groupedContent = (
-      <div className="rounded-2xl border border-dashed border-amber-300 bg-white px-6 py-12 text-center">
+      <div className="rounded-2xl border border-dashed border-amber-200 bg-white px-6 py-12 text-center">
         <p className="text-sm text-stone-600">Chưa có bài nhật ký phù hợp.</p>
         <button
           type="button"
@@ -188,7 +188,7 @@ export const JournalPage: React.FC<{
                   {label} · {items.length} bài
                 </h3>
                 <div className="text-xs text-stone-600 tabular-nums">
-                  Tự tin TB: <strong className="text-teal-800">{avgConf}/5</strong> · Phân vân TB:{' '}
+                  Tự tin TB: <strong className="text-stone-900">{avgConf}/5</strong> · Phân vân TB:{' '}
                   <strong className="text-orange-700">{avgConu}/5</strong>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export const JournalPage: React.FC<{
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm nhật ký..."
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-orange-600 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-amber-500 focus:outline-none"
           />
         </div>
 
@@ -260,7 +260,7 @@ export const JournalPage: React.FC<{
               onClick={() => setViewMode(mode)}
               className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 viewMode === mode
-                  ? 'bg-amber-400 text-stone-950 shadow-sm'
+                  ? 'bg-orange-600 text-white shadow-sm'
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >

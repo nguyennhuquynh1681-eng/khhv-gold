@@ -22,6 +22,7 @@ import {
   MethodCategory,
   PageId,
 } from '../types/unichoice';
+import { HandbookEntry } from '../types/network';
 import { JournalPage } from './JournalPage';
 
 type MethodFilter = 'all' | 'selected' | MethodCategory;
@@ -35,6 +36,8 @@ export const MethodsPage: React.FC<{
   onAddCustomMethod: (label: string) => void;
   onRemoveCustomMethod: (label: string) => void;
   journals: JournalEntry[];
+  relatedHandbookEntries?: HandbookEntry[];
+  onOpenHandbook?: (majorGroup?: string, entryId?: string) => void;
   onCreateJournal: (defaultMethod?: string) => void;
   onEditJournal: (entry: JournalEntry) => void;
   onDeleteJournal: (entry: JournalEntry) => void;
@@ -48,6 +51,8 @@ export const MethodsPage: React.FC<{
   onAddCustomMethod,
   onRemoveCustomMethod,
   journals,
+  relatedHandbookEntries = [],
+  onOpenHandbook,
   onCreateJournal,
   onEditJournal,
   onDeleteJournal,
@@ -97,7 +102,7 @@ export const MethodsPage: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/60 bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 p-5 text-white shadow-md">
         <div>
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
-            Mục 3 · Lựa chọn phương thức & nhật ký
+            Lựa chọn phương thức & nhật ký
           </div>
           <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white">
             Phương thức xét tuyển & Nhật ký
@@ -109,7 +114,7 @@ export const MethodsPage: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex gap-1 rounded-xl border border-white/20 bg-stone-950/30 p-1">
+          <div className="inline-flex gap-1 rounded-xl border border-white/20 bg-stone-950/25 p-1">
             <button
               type="button"
               onClick={() => onTabChange('methods')}
@@ -147,6 +152,55 @@ export const MethodsPage: React.FC<{
         </div>
       </div>
 
+      {/* Gợi ý trải nghiệm thực tế từ Sổ tay hỏi - đáp người trong cuộc */}
+      {relatedHandbookEntries.length > 0 && onOpenHandbook && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-stone-900">
+                <BookOpen className="h-4 w-4 text-orange-700" />
+                Có những trải nghiệm thực tế liên quan đến lựa chọn của bạn.
+              </h3>
+              <p className="mt-0.5 text-xs text-stone-600">
+                Tham khảo chia sẻ từ Sổ tay hỏi – đáp người trong cuộc trước khi chốt phương thức hoặc điều chỉnh nguyện vọng.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenHandbook('all')}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-900"
+            >
+              Mở Sổ tay
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+            {relatedHandbookEntries.slice(0, 3).map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => onOpenHandbook(entry.majorGroup, entry.id)}
+                className="flex flex-col items-start rounded-xl border border-amber-200/80 bg-white p-3 text-left transition-colors hover:border-amber-500 hover:bg-amber-50/60"
+              >
+                <div className="flex w-full items-center justify-between gap-2 text-[11px] font-bold text-orange-700">
+                  <span className="truncate">{entry.majorGroup}</span>
+                  {entry.isIllustrativeSample && (
+                    <span className="shrink-0 font-semibold text-stone-500">Minh họa</span>
+                  )}
+                </div>
+                <div className="mt-1 line-clamp-2 text-xs font-bold text-stone-900">
+                  {entry.question}
+                </div>
+                <div className="mt-1.5 text-[11px] font-semibold text-stone-500">
+                  Chủ đề: {entry.topic}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {activeTab === 'journal' ? (
         <JournalPage
           journals={journals}
@@ -161,14 +215,14 @@ export const MethodsPage: React.FC<{
           <section
             className={`rounded-2xl border p-4 ${
               isMethodOverloaded
-                ? 'border-orange-400 bg-orange-50/70'
-                : 'border-amber-300 bg-white'
+                ? 'border-rose-300 bg-rose-50/50'
+                : 'border-amber-200 bg-white'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-base font-bold text-stone-900">
-                  <BookMarked className="h-4 w-4 text-orange-600" />
+                  <BookMarked className="h-4 w-4 text-orange-700" />
                   Phương thức đã chọn ({selectedCount})
                 </h3>
                 <p className="mt-0.5 text-xs text-stone-600">
@@ -182,13 +236,13 @@ export const MethodsPage: React.FC<{
 
               <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
                 {isMethodOverloaded ? (
-                  <span className="inline-flex items-center gap-1 text-orange-800">
-                    <AlertTriangle className="h-4 w-4 text-orange-600" />
+                  <span className="inline-flex items-center gap-1 text-rose-700">
+                    <AlertTriangle className="h-4 w-4 text-rose-600" />
                     Vượt 3 PT ({selectedCount})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-teal-800">
-                    <ShieldCheck className="h-4 w-4 text-teal-700" />
+                  <span className="inline-flex items-center gap-1 text-emerald-700">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
                     Chuẩn 2027: ≤ 3 PT/ngành
                   </span>
                 )}
@@ -200,7 +254,7 @@ export const MethodsPage: React.FC<{
                 {selectedMethods.map((m) => (
                   <div
                     key={m.code}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2"
                   >
                     <div className="min-w-0">
                       <div className="text-[11px] font-extrabold text-orange-700 tabular-nums">
@@ -214,16 +268,16 @@ export const MethodsPage: React.FC<{
                         type="button"
                         onClick={() => onCreateJournal(matchModalMethodLabel(m.code))}
                         title="Ghi nhật ký cho phương thức này"
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-amber-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-amber-100"
                       >
-                        <NotebookPen className="h-3 w-3 text-orange-600" />
+                        <NotebookPen className="h-3 w-3 text-orange-700" />
                         Nhật ký
                       </button>
                       <button
                         type="button"
                         onClick={() => onToggleMethod(m.code)}
                         aria-label={`Bỏ chọn mã ${m.code}`}
-                        className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-orange-700 hover:bg-orange-100"
+                        className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-orange-700 hover:bg-amber-100"
                       >
                         ×
                       </button>
@@ -234,10 +288,10 @@ export const MethodsPage: React.FC<{
                 {customAdmissionMethods.map((label) => (
                   <div
                     key={label}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-teal-300 bg-teal-50/50 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <div className="text-[11px] font-extrabold text-teal-800">Tự nhập riêng</div>
+                      <div className="text-[11px] font-extrabold text-teal-700">Tự nhập riêng</div>
                       <div className="truncate text-xs font-bold text-stone-900">{label}</div>
                     </div>
 
@@ -246,7 +300,7 @@ export const MethodsPage: React.FC<{
                         type="button"
                         onClick={() => onCreateJournal(label)}
                         title="Ghi nhật ký cho phương thức này"
-                        className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-teal-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-800 hover:bg-teal-50"
                       >
                         <NotebookPen className="h-3 w-3 text-teal-700" />
                         Nhật ký
@@ -255,7 +309,7 @@ export const MethodsPage: React.FC<{
                         type="button"
                         onClick={() => onRemoveCustomMethod(label)}
                         aria-label={`Xóa phương thức ${label}`}
-                        className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-teal-800 hover:bg-teal-100"
+                        className="flex h-6 w-6 items-center justify-center rounded-lg text-sm font-bold text-teal-700 hover:bg-teal-100"
                       >
                         ×
                       </button>
@@ -275,12 +329,12 @@ export const MethodsPage: React.FC<{
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
                 placeholder="Tự nhập phương thức xét tuyển khác (VD: Xét SAT + Phỏng vấn ĐH Bách khoa, Xét A-Level...)"
-                className="min-w-[220px] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-orange-600 focus:outline-none"
+                className="min-w-[220px] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 focus:border-amber-500 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!customInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-stone-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Thêm phương thức
@@ -292,8 +346,8 @@ export const MethodsPage: React.FC<{
           <section className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-700">
-                <span className="inline-flex items-center gap-1.5 font-extrabold text-orange-700">
-                  <GraduationCap className="h-4 w-4" />
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-stone-900">
+                  <GraduationCap className="h-4 w-4 text-orange-700" />
                   Quy chế năm 2027 (Hiện hành):
                 </span>
                 <span className="font-semibold text-stone-900 tabular-nums">
@@ -304,7 +358,7 @@ export const MethodsPage: React.FC<{
                   Năm 2028 còn {MOET_REGULATION_HIGHLIGHTS.roadmap2028PerProgram} PT/ngành
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-semibold text-teal-800">Bỏ xét sớm tách rời</span>
+                <span className="font-semibold text-emerald-700">Bỏ xét sớm tách rời</span>
               </div>
 
               <button
@@ -327,15 +381,15 @@ export const MethodsPage: React.FC<{
             {showRules && (
               <div className="mt-2.5 space-y-1.5 border-t border-stone-100 pt-2.5 text-xs leading-relaxed text-stone-700">
                 <p className="flex items-start gap-2">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-700" />
                   <span>{MOET_REGULATION_HIGHLIGHTS.capRule}</span>
                 </p>
                 <p className="flex items-start gap-2">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-700" />
                   <span>{MOET_REGULATION_HIGHLIGHTS.unifiedSystemRule}</span>
                 </p>
                 <p className="flex items-start gap-2">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-700" />
                   <span>{MOET_REGULATION_HIGHLIGHTS.scoreRule}</span>
                 </p>
               </div>
@@ -351,7 +405,7 @@ export const MethodsPage: React.FC<{
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tra cứu mã (100, 200, 402...) hoặc tên phương thức..."
-                className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-orange-600 focus:outline-none"
+                className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -372,7 +426,7 @@ export const MethodsPage: React.FC<{
                   onClick={() => setFilter(key)}
                   className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums transition-colors ${
                     filter === key
-                      ? 'bg-amber-400 text-stone-950 shadow-sm'
+                      ? 'bg-orange-600 text-white shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
@@ -412,7 +466,7 @@ export const MethodsPage: React.FC<{
                       onClick={() => onToggleMethod(m.code)}
                       className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
                         isSelected
-                          ? 'bg-orange-600 text-white hover:bg-orange-700'
+                          ? 'bg-orange-600 text-white hover:bg-stone-900'
                           : 'border border-stone-300 bg-white text-stone-800 hover:border-amber-400 hover:bg-amber-50'
                       }`}
                     >
@@ -434,10 +488,10 @@ export const MethodsPage: React.FC<{
                     <span
                       className={`text-[11px] font-bold ${
                         m.overloadRisk === 'high'
-                          ? 'text-orange-700'
+                          ? 'text-rose-700'
                           : m.overloadRisk === 'medium'
                           ? 'text-amber-700'
-                          : 'text-teal-800'
+                          : 'text-emerald-700'
                       }`}
                     >
                       {m.overloadRiskLabel}
@@ -490,7 +544,7 @@ export const MethodsPage: React.FC<{
       )}
 
       {/* Thanh chuyển sang bước Đánh giá */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
         <p className="text-xs font-medium text-stone-700">
           Sau khi chọn xong phương thức và ghi Nhật ký quyết định, hãy xem kết quả{' '}
           <strong>Đánh giá quá tải & Báo cáo</strong>.

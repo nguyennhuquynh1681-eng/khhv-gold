@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   Settings,
@@ -18,6 +18,14 @@ import {
   ChevronRight,
   Pin,
   PinOff,
+  Bell,
+  Users,
+  BookOpen,
+  ShieldCheck,
+  LogOut,
+  CheckCheck,
+  Sparkles,
+  FileBarChart2,
 } from 'lucide-react';
 import {
   AcademicProfile,
@@ -33,6 +41,13 @@ import {
   StudentProfile,
 } from './types/unichoice';
 import {
+  AuthUser,
+  NetworkDataSnapshot,
+  NetworkStudentProfile,
+  ROLE_META,
+  RecommendationRequest,
+} from './types/network';
+import {
   createDefaultData,
   createEmptyAccountState,
   loadAccountStore,
@@ -41,6 +56,14 @@ import {
   saveAccountStore,
   todayISO,
 } from './utils/storage';
+import {
+  getSavedSessionUserId,
+  getVisibleHandbookEntries,
+  loadNetworkData,
+  markAllNotificationsRead,
+  resetNetworkDemoData,
+  setSavedSessionUserId,
+} from './utils/networkStore';
 import { ProfilePage } from './pages/ProfilePage';
 import { MethodsPage } from './pages/MethodsPage';
 import { BehaviorPage } from './pages/BehaviorPage';
@@ -48,8 +71,11 @@ import { BehaviorTestPage } from './pages/BehaviorTestPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { DeepAnalysisNestedPage } from './pages/DeepAnalysisNestedPage';
 import { VirtualAdvisorNestedPage } from './pages/VirtualAdvisorNestedPage';
+import { AuthModal } from './components/AuthModal';
+import { AdvisorNetworkView } from './components/AdvisorNetworkView';
+import { HandbookView } from './components/HandbookView';
+import { StudentAnalysisReportView } from './components/StudentAnalysisReportView';
 import {
-  AccountSwitchModal,
   ConfirmModal,
   JournalModal,
   OptionHistoryModal,
@@ -57,13 +83,15 @@ import {
   StatusChangeModal,
 } from './components/Modals';
 
-interface NavItem {
+type StudentNavItem = {
   id: PageId;
   label: string;
   icon: React.FC<{ className?: string }>;
-}
+};
 
-const NAV_ITEMS: NavItem[] = [
+type StaffNavKey = 'network' | 'handbook' | 'settings';
+
+const STUDENT_NAV_ITEMS: StudentNavItem[] = [
   { id: 'test', label: 'Test hành vi', icon: ClipboardCheck },
   { id: 'profile', label: 'Hồ sơ', icon: UserCheck },
   { id: 'methods', label: 'Phương thức & Nhật ký', icon: GraduationCap },
@@ -71,26 +99,105 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'Cài đặt', icon: Settings },
 ];
 
+const ADVISOR_NAV_ITEMS: { id: StaffNavKey; label: string; icon: React.FC<{ className?: string }> }[] = [
+  { id: 'network', label: 'Bảng cố vấn', icon: Users },
+  { id: 'handbook', label: 'Sổ tay người trong cuộc', icon: BookOpen },
+  { id: 'settings', label: 'Cài đặt tài khoản', icon: Settings },
+];
+
+const COORDINATOR_NAV_ITEMS: { id: StaffNavKey; label: string; icon: React.FC<{ className?: string }> }[] = [
+  { id: 'network', label: 'Điều phối mạng lưới', icon: ShieldCheck },
+  { id: 'handbook', label: 'Kiểm duyệt & Sổ tay', icon: BookOpen },
+  { id: 'settings', label: 'Cài đặt tài khoản', icon: Settings },
+];
+
 export default function App() {
   const [accountStore, setAccountStore] = useState<AccountStore>(() => loadAccountStore());
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [networkData, setNetworkData] = useState<NetworkDataSnapshot>(() => loadNetworkData());
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    const data = loadNetworkData();
+    const saved = getSavedSessionUserId();
+    if (saved === '__LOGGED_OUT__') return null;
+    if (saved && data.users.some((u) => u.id === saved)) return saved;
+    return data.users.find((u) => u.id === 'user-student-1')?.id || data.users[0]?.id || null;
+  });
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'switch' | 'login' | 'register'>('switch');
+  const [notifOpen, setNotifOpen] = useState(false);
+
   const [page, setPage] = useState<PageId>('test');
+  const [staffPage, setStaffPage] = useState<StaffNavKey>('network');
   const [methodsTab, setMethodsTab] = useState<'methods' | 'journal'>('methods');
   const [behaviorTab, setBehaviorTab] = useState<'assessment' | 'report'>('assessment');
-  const [nestedView, setNestedView] = useState<'strategy' | 'advisor' | null>(null);
+  const [nestedView, setNestedView] = useState<
+    'strategy' | 'advisor' | 'network' | 'handbook' | 'analysis' | null
+  >(null);
   const [advisorReturnView, setAdvisorReturnView] = useState<'main' | 'strategy'>('main');
+  const [handbookMajorFilter, setHandbookMajorFilter] = useState<string>('all');
+  const [handbookEntryId, setHandbookEntryId] = useState<string | null>(null);
+
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarEdgeOpen, setSidebarEdgeOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const currentUser: AuthUser | null = useMemo(
+    () => (currentUserId ? networkData.users.find((u) => u.id === currentUserId) || null : null),
+    [networkData.users, currentUserId]
+  );
+
+  const ensureStudentAccountInStore = (stu: NetworkStudentProfile) => {
+    setAccountStore((prev) => {
+      if (prev.accounts.some((a) => a.id === stu.linkedAccountId)) {
+        if (currentUser?.role === 'student' && prev.activeAccountId !== stu.linkedAccountId) {
+          return { ...prev, activeAccountId: stu.linkedAccountId };
+        }
+        return prev;
+      }
+      const createdState = createEmptyAccountState({
+        fullName: stu.fullName,
+        studentCode: `HS-${stu.linkedAccountId.slice(-3).toUpperCase()}`,
+        grade: stu.grade,
+        school: stu.school,
+      });
+      const nextAccounts = [
+        ...prev.accounts,
+        { id: stu.linkedAccountId, createdAt: todayISO(), state: createdState },
+      ];
+      return {
+        activeAccountId: currentUser?.role === 'student' ? stu.linkedAccountId : prev.activeAccountId,
+        accounts: nextAccounts,
+      };
+    });
+  };
+
+  // Khi học sinh đăng nhập, đồng bộ activeAccountId với linkedAccountId của học sinh đó
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'student') return;
+    const stuProfile = networkData.studentProfiles.find((s) => s.userId === currentUser.id);
+    if (!stuProfile) return;
+    ensureStudentAccountInStore(stuProfile);
+  }, [currentUser?.id, currentUser?.role, networkData.studentProfiles]);
+
+  const activeStudentLinkedAccountId = useMemo(() => {
+    if (currentUser?.role === 'student') {
+      return (
+        networkData.studentProfiles.find((s) => s.userId === currentUser.id)?.linkedAccountId ||
+        accountStore.activeAccountId
+      );
+    }
+    return accountStore.activeAccountId;
+  }, [currentUser, networkData.studentProfiles, accountStore.activeAccountId]);
+
   const activeAccount =
+    accountStore.accounts.find((a) => a.id === activeStudentLinkedAccountId) ||
     accountStore.accounts.find((a) => a.id === accountStore.activeAccountId) ||
     accountStore.accounts[0];
   const state = activeAccount.state;
 
   const setState = (updater: AppState | ((prev: AppState) => AppState)) => {
     setAccountStore((prevStore) => {
-      const targetId = prevStore.activeAccountId;
+      const targetId = activeAccount.id;
       return {
         ...prevStore,
         accounts: prevStore.accounts.map((acc) => {
@@ -139,7 +246,7 @@ export default function App() {
     setToasts((prev) => [...prev, { id, text, isError }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
+    }, 3400);
   };
 
   const pushActivity = (
@@ -150,6 +257,48 @@ export default function App() {
     { id: `act-${Date.now()}-${Math.random()}`, time: nowTimestamp(), type, text },
     ...prev.activities.slice(0, 49),
   ];
+
+  // Thông báo của user hiện tại
+  const userNotifications = useMemo(
+    () =>
+      currentUser
+        ? networkData.notifications.filter((n) => n.userId === currentUser.id)
+        : [],
+    [networkData.notifications, currentUser?.id]
+  );
+  const unreadNotifCount = userNotifications.filter((n) => !n.read).length;
+
+  // Đề xuất chờ phản hồi cho học sinh
+  const pendingProposals = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'student') return [];
+    return networkData.recommendationRequests.filter(
+      (r) => r.studentId === currentUser.id && r.status === 'pending'
+    );
+  }, [networkData.recommendationRequests, currentUser]);
+
+  // Gợi ý Sổ tay liên quan đến ngành/phương thức học sinh đang quan tâm
+  const relatedHandbookEntries = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'student') return [];
+    const published = getVisibleHandbookEntries(networkData, currentUser);
+    const stuProfile = networkData.studentProfiles.find((s) => s.userId === currentUser.id);
+    const interests = (stuProfile?.interestedMajorGroups || []).map((x) => x.toLowerCase());
+    const optionKeywords = (state.options || []).map((o) => o.major.toLowerCase());
+
+    const scored = published
+      .map((entry) => {
+        const grpLower = entry.majorGroup.toLowerCase();
+        let score = 0;
+        if (interests.some((i) => grpLower.includes(i) || i.includes(grpLower))) score += 3;
+        if (optionKeywords.some((k) => k && (grpLower.includes(k) || entry.question.toLowerCase().includes(k)))) {
+          score += 2;
+        }
+        return { entry, score };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const matched = scored.filter((x) => x.score > 0).map((x) => x.entry);
+    return matched.length > 0 ? matched.slice(0, 3) : published.slice(0, 3);
+  }, [networkData, currentUser, state.options]);
 
   const handleSaveJournal = (entry: JournalEntry) => {
     setState((prev) => {
@@ -300,64 +449,134 @@ export default function App() {
     }));
   };
 
-  const handleSwitchAccount = (accountId: string) => {
-    const target = accountStore.accounts.find((a) => a.id === accountId);
-    if (!target) return;
-    setAccountStore((prev) => ({ ...prev, activeAccountId: accountId }));
-    setNestedView(null);
-    setAccountModalOpen(false);
-    setMobileMenuOpen(false);
-    notify(`Đã chuyển sang tài khoản "${target.state.profile.fullName}".`);
-  };
-
-  const handleCreateAccount = (
-    profile: {
-      fullName: string;
-      studentCode: string;
-      grade: StudentProfile['grade'];
-      school: string;
-    },
-    withSample: boolean
+  const handleApplyAcceptedProposal = (
+    studentLinkedAccountId: string,
+    req: RecommendationRequest
   ) => {
-    const baseState = withSample
-      ? {
-          ...createDefaultData(),
-          profile: {
-            fullName: profile.fullName,
-            studentCode: profile.studentCode,
-            grade: profile.grade,
-            school: profile.school,
-            journeyStartDate: todayISO(),
-            anonymizeInReport: false,
+    setAccountStore((prevStore) => ({
+      ...prevStore,
+      accounts: prevStore.accounts.map((acc) => {
+        if (acc.id !== studentLinkedAccountId) return acc;
+        return {
+          ...acc,
+          state: {
+            ...acc.state,
+            options: req.proposedOptions.map((o) => ({ ...o })),
+            activities: pushActivity(
+              acc.state,
+              'option',
+              `Chấp nhận đề xuất điều chỉnh nguyện vọng từ cố vấn ${req.advisorName} (${req.proposedOptions.length} nguyện vọng)`
+            ),
           },
-        }
-      : createEmptyAccountState(profile);
-
-    const newAcc = {
-      id: `acc-${Date.now()}`,
-      createdAt: todayISO(),
-      state: baseState,
-    };
-
-    setAccountStore((prev) => ({
-      activeAccountId: newAcc.id,
-      accounts: [...prev.accounts, newAcc],
+        };
+      }),
     }));
-    setNestedView(null);
-    setAccountModalOpen(false);
-    setMobileMenuOpen(false);
-    notify(`Đã tạo và chuyển sang tài khoản "${profile.fullName}".`);
   };
 
-  const handleDeleteAccount = (accountId: string) => {
-    setAccountStore((prev) => {
-      if (prev.accounts.length <= 1 || accountId === prev.activeAccountId) return prev;
-      return {
-        ...prev,
-        accounts: prev.accounts.filter((a) => a.id !== accountId),
-      };
+  const getStudentAppState = (linkedAccountId: string): AppState | null => {
+    const found = accountStore.accounts.find((a) => a.id === linkedAccountId);
+    return found ? found.state : null;
+  };
+
+  const handleAuthenticated = (
+    user: AuthUser,
+    nextData: NetworkDataSnapshot,
+    isNew: boolean
+  ) => {
+    setNetworkData(nextData);
+    setCurrentUserId(user.id);
+    setSavedSessionUserId(user.id);
+
+    if (user.role === 'student') {
+      const stu = nextData.studentProfiles.find((s) => s.userId === user.id);
+      if (stu) {
+        setAccountStore((prev) => {
+          const exists = prev.accounts.some((a) => a.id === stu.linkedAccountId);
+          if (exists) return { ...prev, activeAccountId: stu.linkedAccountId };
+          return {
+            activeAccountId: stu.linkedAccountId,
+            accounts: [
+              ...prev.accounts,
+              {
+                id: stu.linkedAccountId,
+                createdAt: todayISO(),
+                state: createEmptyAccountState({
+                  fullName: stu.fullName,
+                  studentCode: `HS-${stu.linkedAccountId.slice(-3).toUpperCase()}`,
+                  grade: stu.grade,
+                  school: stu.school,
+                }),
+              },
+            ],
+          };
+        });
+      }
+      setPage('test');
+      setNestedView(null);
+    } else {
+      setStaffPage('network');
+      setNestedView(null);
+    }
+
+    setAuthModalOpen(false);
+    setMobileMenuOpen(false);
+    setNotifOpen(false);
+    notify(
+      isNew
+        ? `Đã tạo tài khoản ${ROLE_META[user.role].label}: "${user.fullName}".`
+        : `Đã đăng nhập với vai trò ${ROLE_META[user.role].label}: "${user.fullName}".`
+    );
+  };
+
+  const handleLogout = () => {
+    setCurrentUserId(null);
+    setSavedSessionUserId('__LOGGED_OUT__');
+    setAuthInitialMode('login');
+    setAuthModalOpen(true);
+    setNestedView(null);
+    setNotifOpen(false);
+    setMobileMenuOpen(false);
+    notify('Đã đăng xuất khỏi tài khoản.');
+  };
+
+  const handleResetNetworkDemo = () => {
+    setConfirmState({
+      title: 'Đặt lại dữ liệu mẫu mạng lưới & Sổ tay',
+      message: 'Khôi phục toàn bộ tài khoản mẫu, nhóm tư vấn và 15 câu hỏi Sổ tay minh họa?',
+      subMessage: 'Thao tác này không xóa dữ liệu học bạ riêng của tài khoản học sinh hiện tại.',
+      confirmLabel: 'Đặt lại ngay',
+      danger: false,
+      onConfirm: () => {
+        const fresh = resetNetworkDemoData();
+        setNetworkData(fresh);
+        setConfirmState(null);
+        notify('Đã đặt lại dữ liệu mẫu mạng lưới cố vấn & Sổ tay.');
+      },
     });
-    notify('Đã xóa tài khoản khỏi thiết bị.');
+  };
+
+  const openHandbookView = (majorGroup?: string, entryId?: string) => {
+    setHandbookMajorFilter(majorGroup || 'all');
+    setHandbookEntryId(entryId || null);
+    if (currentUser?.role === 'student') {
+      setNestedView('handbook');
+    } else {
+      setStaffPage('handbook');
+      setNestedView(null);
+    }
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openNetworkView = () => {
+    if (currentUser?.role === 'student') {
+      setNestedView('network');
+    } else {
+      setStaffPage('network');
+      setNestedView(null);
+    }
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const switchPage = (next: PageId) => {
@@ -389,23 +608,23 @@ export default function App() {
   };
 
   const currentPageLabel =
-    NAV_ITEMS.find((item) => item.id === page)?.label || 'Đánh giá & Báo cáo';
+    STUDENT_NAV_ITEMS.find((item) => item.id === page)?.label || 'Đánh giá & Báo cáo';
   const advisorBackLabel =
     advisorReturnView === 'strategy'
       ? 'Quay lại Chiến lược xét tuyển'
       : `Quay lại ${currentPageLabel}`;
 
-  const initials =
-    (state.profile.fullName || 'HS').trim().split(/\s+/).slice(-1)[0].charAt(0).toUpperCase() || 'H';
-
+  const displayName = currentUser?.fullName || state.profile.fullName || 'Người dùng';
+  const initials = displayName.trim().split(/\s+/).slice(-1)[0]?.charAt(0).toUpperCase() || 'U';
   const isDesktopSidebarVisible = sidebarPinned || sidebarEdgeOpen;
+  const isStudent = currentUser?.role === 'student';
 
   return (
     <div className="flex min-h-screen bg-[#faf7f0] text-stone-950">
-      {/* Thanh trên trên điện thoại (doanh nghiệp cam vàng - than chì) */}
+      {/* Thanh trên trên điện thoại (blueberry-blue) */}
       <header className="no-print fixed left-0 right-0 top-0 z-30 flex h-14 items-center justify-between border-b border-amber-500/30 bg-stone-950/95 px-4 text-white backdrop-blur-md lg:hidden">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 text-stone-950 shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-stone-950 shadow-sm">
             <Compass className="h-4 w-4" />
           </div>
           <span className="text-base font-extrabold tracking-tight text-white">
@@ -415,7 +634,10 @@ export default function App() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setAccountModalOpen(true)}
+            onClick={() => {
+              setAuthInitialMode('switch');
+              setAuthModalOpen(true);
+            }}
             aria-label="Thay đổi tài khoản"
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-stone-900 px-2.5 py-1.5 text-xs font-bold text-amber-300"
           >
@@ -442,7 +664,7 @@ export default function App() {
         />
       )}
 
-      {/* Vùng cảm biến mép trái trên máy tính: đưa chuột lại gần mép để thanh công cụ tự trượt ra */}
+      {/* Vùng cảm biến mép trái trên máy tính */}
       {!isDesktopSidebarVisible && (
         <>
           <div
@@ -463,7 +685,7 @@ export default function App() {
         </>
       )}
 
-      {/* Thanh điều hướng bên trái (phong cách doanh nghiệp cam vàng - than chì, thụt ra thụt vào khi đưa chuột) */}
+      {/* Thanh điều hướng bên trái (blueberry-blue, phân quyền theo vai trò, thụt ra thụt vào) */}
       <aside
         onMouseLeave={() => {
           if (!sidebarPinned) setSidebarEdgeOpen(false);
@@ -482,7 +704,7 @@ export default function App() {
                 An Tâm Tuyển Sinh
               </h1>
               <p className="truncate text-[11px] font-semibold text-amber-400">
-                Kỳ thi 2027 · Chống quá tải
+                Smart UniChoice · 2027
               </p>
             </div>
           </div>
@@ -511,32 +733,64 @@ export default function App() {
         </div>
 
         <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              nestedView === 'strategy'
-                ? item.id === 'behavior'
-                : nestedView === 'advisor'
-                ? advisorReturnView === 'strategy'
+          {isStudent ? (
+            STUDENT_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active =
+                nestedView === 'strategy' ||
+                nestedView === 'network' ||
+                nestedView === 'handbook' ||
+                nestedView === 'analysis'
                   ? item.id === 'behavior'
-                  : page === item.id
-                : page === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => switchPage(item.id)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all ${
-                  active
-                    ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 font-extrabold text-stone-950 shadow-md shadow-amber-500/25'
-                    : 'border border-transparent font-semibold text-stone-300 hover:border-amber-500/25 hover:bg-stone-900 hover:text-amber-300'
-                }`}
-              >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-stone-950' : 'text-amber-400'}`} />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
+                  : nestedView === 'advisor'
+                  ? advisorReturnView === 'strategy'
+                    ? item.id === 'behavior'
+                    : page === item.id
+                  : page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => switchPage(item.id)}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 font-extrabold text-stone-950 shadow-md shadow-amber-500/25'
+                      : 'border border-transparent font-semibold text-stone-300 hover:border-amber-500/25 hover:bg-stone-900 hover:text-amber-300'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-stone-950' : 'text-amber-400'}`} />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })
+          ) : (
+            (currentUser?.role === 'advisor' ? ADVISOR_NAV_ITEMS : COORDINATOR_NAV_ITEMS).map(
+              (item) => {
+                const Icon = item.icon;
+                const active = staffPage === item.id && !nestedView;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setStaffPage(item.id);
+                      setNestedView(null);
+                      setMobileMenuOpen(false);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all ${
+                      active
+                        ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 font-extrabold text-stone-950 shadow-md shadow-amber-500/25'
+                        : 'border border-transparent font-semibold text-stone-300 hover:border-amber-500/25 hover:bg-stone-900 hover:text-amber-300'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-stone-950' : 'text-amber-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              }
+            )
+          )}
         </nav>
 
         <div className="border-t border-amber-500/20 bg-stone-900/80 px-4 py-3.5">
@@ -545,27 +799,42 @@ export default function App() {
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold text-white">
-                {state.profile.fullName}
-              </div>
-              <div className="truncate text-xs text-stone-400 tabular-nums">
-                {state.profile.grade} · {state.profile.studentCode}
+              <div className="truncate text-sm font-bold text-white">{displayName}</div>
+              <div className="truncate text-xs text-amber-400">
+                {currentUser ? ROLE_META[currentUser.role].label : 'Chưa đăng nhập'}
+                {currentUser?.school ? ` · ${currentUser.school}` : ''}
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setAccountModalOpen(true)}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/50 bg-stone-950 px-3 py-2 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400 hover:text-stone-950"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
-            Thay đổi tài khoản ({accountStore.accounts.length})
-          </button>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthInitialMode('switch');
+                setAuthModalOpen(true);
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/50 bg-stone-950 px-2.5 py-2 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400 hover:text-stone-950"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              Đổi TK ({networkData.users.length})
+            </button>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Đăng xuất"
+                aria-label="Đăng xuất"
+                className="flex items-center justify-center rounded-xl border border-rose-400/40 bg-rose-950/60 px-2.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-600 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </aside>
 
-      {/* Lối tắt Trợ lý ảo AI gọn gàng ở góc phải màn hình */}
-      {nestedView !== 'advisor' && (
+      {/* Lối tắt Trợ lý ảo AI gọn gàng ở góc phải màn hình (chỉ cho học sinh) */}
+      {isStudent && nestedView !== 'advisor' && (
         <button
           type="button"
           onClick={() => openAdvisorNestedPage(nestedView === 'strategy' ? 'strategy' : 'main')}
@@ -581,12 +850,227 @@ export default function App() {
 
       {/* Vùng nội dung chính */}
       <main
-        className={`print-full min-w-0 flex-1 px-4 pb-24 pt-20 transition-[margin,padding] duration-200 sm:px-6 lg:px-8 lg:pt-7 ${
+        className={`print-full min-w-0 flex-1 px-4 pb-24 pt-20 transition-[margin,padding] duration-200 sm:px-6 lg:px-8 lg:pt-6 ${
           sidebarPinned ? 'lg:ml-[268px]' : 'lg:ml-0 lg:pl-10'
         }`}
       >
-        <div className="mx-auto max-w-6xl">
-          {nestedView === 'strategy' ? (
+        <div className="mx-auto max-w-6xl space-y-4">
+          {/* Thanh ngữ cảnh nhỏ gọn phía trên (không thêm mục mới vào thanh điều hướng chính) */}
+          {currentUser && (
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-white px-4 py-2.5 shadow-xs">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600">
+                <span className="font-extrabold text-stone-900">
+                  {ROLE_META[currentUser.role].label}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="truncate font-bold text-stone-900">{currentUser.fullName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="truncate">
+                  {currentUser.school} · {currentUser.region}
+                </span>
+              </div>
+
+              <div className="relative flex flex-wrap items-center gap-2">
+                {isStudent && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNestedView('analysis');
+                        setMobileMenuOpen(false);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        nestedView === 'analysis'
+                          ? 'bg-orange-600 text-white'
+                          : 'border border-amber-400 bg-amber-100/80 text-stone-900 hover:bg-amber-200'
+                      }`}
+                    >
+                      <FileBarChart2 className="h-3.5 w-3.5" />
+                      Hồ sơ phân tích của tôi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openNetworkView}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        nestedView === 'network'
+                          ? 'bg-orange-600 text-white'
+                          : 'border border-amber-200 bg-amber-50/70 text-stone-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      Mạng lưới cố vấn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openHandbookView('all')}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        nestedView === 'handbook'
+                          ? 'bg-orange-600 text-white'
+                          : 'border border-amber-200 bg-amber-50/70 text-stone-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Sổ tay hỏi – đáp
+                    </button>
+                  </>
+                )}
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen((v) => !v)}
+                    aria-label="Thông báo"
+                    className="relative inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-amber-50"
+                  >
+                    <Bell className="h-3.5 w-3.5 text-orange-700" />
+                    <span className="tabular-nums">{unreadNotifCount}</span>
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute right-0 top-10 z-50 w-80 overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-xl">
+                      <div className="flex items-center justify-between border-b border-stone-100 bg-amber-50/70 px-3.5 py-2.5">
+                        <span className="text-xs font-extrabold text-stone-900">
+                          Thông báo ({userNotifications.length})
+                        </span>
+                        {unreadNotifCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNetworkData((prev) => markAllNotificationsRead(prev, currentUser.id));
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 hover:underline"
+                          >
+                            <CheckCheck className="h-3.5 w-3.5" />
+                            Đánh dấu đã đọc
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-72 overflow-y-auto">
+                        {userNotifications.length === 0 ? (
+                          <div className="px-4 py-6 text-center text-xs text-stone-500">
+                            Chưa có thông báo mới.
+                          </div>
+                        ) : (
+                          userNotifications.slice(0, 10).map((n) => (
+                            <div
+                              key={n.id}
+                              className={`border-b border-stone-100 px-3.5 py-2.5 text-xs last:border-b-0 ${
+                                n.read ? 'bg-white text-stone-600' : 'bg-amber-50/50 text-stone-900'
+                              }`}
+                            >
+                              <div className="font-bold text-stone-900">{n.title}</div>
+                              <p className="mt-0.5 leading-relaxed">{n.message}</p>
+                              <div className="mt-1 text-[10px] text-stone-400 tabular-nums">
+                                {n.createdAt}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthInitialMode('switch');
+                    setAuthModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-amber-50"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5 text-orange-700" />
+                  Tài khoản
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Banner đề xuất chờ phản hồi dành riêng cho học sinh */}
+          {isStudent && pendingProposals.length > 0 && nestedView !== 'network' && (
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-sm text-stone-900 shadow-xs">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
+                <div>
+                  <div className="font-extrabold">
+                    Cố vấn {pendingProposals[0].advisorName} đã gửi cho bạn một đề xuất điều chỉnh nguyện vọng.
+                  </div>
+                  <div className="mt-0.5 text-xs text-stone-700">
+                    Nguyện vọng chính thức của bạn chỉ thay đổi khi bạn bấm “Chấp nhận đề xuất”.
+                    {pendingProposals.length > 1
+                      ? ` (Hiện có ${pendingProposals.length} đề xuất chờ phản hồi.)`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openNetworkView}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-stone-900"
+              >
+                Xem & phản hồi ngay
+              </button>
+            </div>
+          )}
+
+          {/* Nội dung chính theo vai trò */}
+          {!currentUser ? (
+            <div className="rounded-2xl border border-amber-200 bg-white px-6 py-16 text-center">
+              <h2 className="text-xl font-extrabold text-stone-900">An Tâm Tuyển Sinh – Smart UniChoice</h2>
+              <p className="mt-2 text-sm text-stone-600">
+                Vui lòng đăng nhập hoặc đăng ký tài khoản để sử dụng hệ thống theo đúng vai trò.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthInitialMode('login');
+                  setAuthModalOpen(true);
+                }}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-stone-900"
+              >
+                Mở đăng nhập / đăng ký
+              </button>
+            </div>
+          ) : !isStudent ? (
+            // Giao diện dành cho Người tư vấn & Điều phối viên
+            staffPage === 'network' ? (
+              <AdvisorNetworkView
+                currentUser={currentUser}
+                networkData={networkData}
+                getStudentAppState={getStudentAppState}
+                onApplyAcceptedProposal={handleApplyAcceptedProposal}
+                onUpdateNetworkData={setNetworkData}
+                onOpenHandbook={(grp) => openHandbookView(grp)}
+                onNotify={notify}
+              />
+            ) : staffPage === 'handbook' ? (
+              <HandbookView
+                currentUser={currentUser}
+                networkData={networkData}
+                initialEntryId={handbookEntryId}
+                initialMajorFilter={handbookMajorFilter}
+                onUpdateNetworkData={setNetworkData}
+                onNotify={notify}
+              />
+            ) : (
+              <SettingsPage
+                state={state}
+                currentUser={currentUser}
+                accountCount={networkData.users.length}
+                onOpenAccountSwitch={() => {
+                  setAuthInitialMode('switch');
+                  setAuthModalOpen(true);
+                }}
+                onSaveProfile={handleSaveProfile}
+                onImportState={(imported) => setState(normalizeAppState(imported))}
+                onRequestResetSample={() => {}}
+                onRequestClearAll={() => {}}
+                onResetNetworkDemo={handleResetNetworkDemo}
+                onNotify={notify}
+              />
+            )
+          ) : nestedView === 'strategy' ? (
             <DeepAnalysisNestedPage
               accountId={activeAccount.id}
               state={state}
@@ -618,6 +1102,68 @@ export default function App() {
                 setNestedView(advisorReturnView === 'strategy' ? 'strategy' : null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onNotify={notify}
+            />
+          ) : nestedView === 'network' ? (
+            <AdvisorNetworkView
+              currentUser={currentUser}
+              networkData={networkData}
+              getStudentAppState={getStudentAppState}
+              onApplyAcceptedProposal={handleApplyAcceptedProposal}
+              onUpdateNetworkData={setNetworkData}
+              onOpenHandbook={(grp) => openHandbookView(grp)}
+              onBack={() => {
+                setNestedView(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              backLabel={`Quay lại ${currentPageLabel}`}
+              onNotify={notify}
+            />
+          ) : nestedView === 'analysis' ? (
+            (() => {
+              const myStuProfile: NetworkStudentProfile =
+                networkData.studentProfiles.find((s) => s.userId === currentUser.id) || {
+                  userId: currentUser.id,
+                  linkedAccountId: activeAccount.id,
+                  fullName: currentUser.fullName,
+                  school: currentUser.school,
+                  province: currentUser.province,
+                  grade: state.profile.grade,
+                  region: currentUser.region,
+                  interestedMajorGroups: [],
+                  updatedAt: todayISO(),
+                };
+              return (
+                <StudentAnalysisReportView
+                  currentUser={currentUser}
+                  studentProfile={myStuProfile}
+                  studentEmail={currentUser.identifier}
+                  appState={state}
+                  networkData={networkData}
+                  defaultAnonymous={state.profile.anonymizeInReport}
+                  onBack={() => {
+                    setNestedView(null);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  backLabel={`Quay lại ${currentPageLabel}`}
+                  onNotify={notify}
+                />
+              );
+            })()
+          ) : nestedView === 'handbook' ? (
+            <HandbookView
+              currentUser={currentUser}
+              networkData={networkData}
+              studentOptions={state.options}
+              initialEntryId={handbookEntryId}
+              initialMajorFilter={handbookMajorFilter}
+              onUpdateNetworkData={setNetworkData}
+              onSaveJournalReflection={handleSaveJournal}
+              onBack={() => {
+                setNestedView(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              backLabel={`Quay lại ${currentPageLabel}`}
               onNotify={notify}
             />
           ) : (
@@ -661,6 +1207,8 @@ export default function App() {
                   onAddCustomMethod={handleAddCustomMethod}
                   onRemoveCustomMethod={handleRemoveCustomMethod}
                   journals={state.journals}
+                  relatedHandbookEntries={relatedHandbookEntries}
+                  onOpenHandbook={openHandbookView}
                   onCreateJournal={(defaultMethod) =>
                     setJournalModal({ open: true, entry: null, defaultMethod })
                   }
@@ -696,6 +1244,10 @@ export default function App() {
                   onOpenDeepAnalysis={(tab) => {
                     if (tab === 'advisor') {
                       openAdvisorNestedPage('main');
+                    } else if (tab === 'network') {
+                      openNetworkView();
+                    } else if (tab === 'handbook') {
+                      openHandbookView('all');
                     } else {
                       setNestedView('strategy');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -708,8 +1260,12 @@ export default function App() {
               {page === 'settings' && (
                 <SettingsPage
                   state={state}
-                  accountCount={accountStore.accounts.length}
-                  onOpenAccountSwitch={() => setAccountModalOpen(true)}
+                  currentUser={currentUser}
+                  accountCount={networkData.users.length}
+                  onOpenAccountSwitch={() => {
+                    setAuthInitialMode('switch');
+                    setAuthModalOpen(true);
+                  }}
                   onSaveProfile={handleSaveProfile}
                   onImportState={(imported) => setState(normalizeAppState(imported))}
                   onRequestResetSample={() =>
@@ -800,14 +1356,15 @@ export default function App() {
         />
       )}
 
-      {accountModalOpen && (
-        <AccountSwitchModal
-          accounts={accountStore.accounts}
-          activeAccountId={accountStore.activeAccountId}
-          onClose={() => setAccountModalOpen(false)}
-          onSwitch={handleSwitchAccount}
-          onCreate={handleCreateAccount}
-          onDelete={handleDeleteAccount}
+      {(authModalOpen || !currentUser) && (
+        <AuthModal
+          networkData={networkData}
+          currentUser={currentUser}
+          initialMode={authInitialMode}
+          allowClose={Boolean(currentUser)}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleAuthenticated}
+          onLogout={handleLogout}
         />
       )}
 
