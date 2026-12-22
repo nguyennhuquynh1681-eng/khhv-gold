@@ -23,10 +23,9 @@ import {
 import { StudentProfile } from '../types/unichoice';
 import { loginWithCredentials, registerAccount } from '../utils/networkStore';
 
-const ROLE_CARDS: { role: UserRole; icon: React.FC<{ className?: string }> }[] = [
+const ROLE_CARDS: { role: Exclude<UserRole, 'coordinator'>; icon: React.FC<{ className?: string }> }[] = [
   { role: 'student', icon: GraduationCap },
   { role: 'advisor', icon: Users },
-  { role: 'coordinator', icon: ShieldCheck },
 ];
 
 export const AuthModal: React.FC<{
@@ -56,13 +55,13 @@ export const AuthModal: React.FC<{
   const [loginPass, setLoginPass] = useState('');
 
   // Register state
-  const [role, setRole] = useState<UserRole>('student');
+  const [role, setRole] = useState<Exclude<UserRole, 'coordinator'>>('student');
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [school, setSchool] = useState('');
-  const [province, setProvince] = useState(VIETNAM_PROVINCES[0]);
-  const [region, setRegion] = useState(VIETNAM_REGIONS[0]);
+  const [province, setProvince] = useState('Nghệ An');
+  const [region, setRegion] = useState('Bắc Trung Bộ và Duyên hải miền Trung');
   const [grade, setGrade] = useState<StudentProfile['grade']>('Lớp 12');
   const [selectedMajors, setSelectedMajors] = useState<string[]>([MAJOR_GROUPS[0]]);
   // Advisor fields
@@ -269,7 +268,13 @@ export const AuthModal: React.FC<{
                             )}
                           </div>
                           <div className="mt-0.5 truncate text-xs text-stone-500">
-                            {u.identifier} · {u.school} · {u.province} ({u.region})
+                            {[
+                              u.identifier,
+                              u.school,
+                              u.province ? (u.region ? `${u.province} (${u.region})` : u.province) : u.region,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </div>
                         </div>
                       </div>
@@ -301,7 +306,7 @@ export const AuthModal: React.FC<{
                   type="text"
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
-                  placeholder="VD: minhanh@demo.vn, covan.an@demo.vn, dieuphoi@demo.vn"
+                  placeholder="VD: minhanh@demo.vn, covan.man@demo.vn, admin"
                   className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-amber-200"
                 />
               </div>
@@ -343,7 +348,7 @@ export const AuthModal: React.FC<{
                 <label className="mb-2 block text-sm font-bold text-stone-900">
                   Bạn muốn tham gia hệ thống với vai trò nào? *
                 </label>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {ROLE_CARDS.map(({ role: r, icon: Icon }) => {
                     const selected = role === r;
                     const meta = ROLE_META[r];
@@ -378,6 +383,9 @@ export const AuthModal: React.FC<{
                     );
                   })}
                 </div>
+                <p className="mt-2 text-[11px] text-stone-500">
+                  Lưu ý: Tài khoản Điều phối viên (admin) là duy nhất và cố định, không thể đăng ký thêm.
+                </p>
               </div>
 
               {/* Thông tin chung */}
@@ -419,17 +427,13 @@ export const AuthModal: React.FC<{
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-stone-700">
-                    {role === 'advisor'
-                      ? 'Trường THPT từng theo học *'
-                      : role === 'coordinator'
-                      ? 'Đơn vị / trường phụ trách *'
-                      : 'Trường THPT *'}
+                    {role === 'advisor' ? 'Trường THPT từng theo học *' : 'Trường THPT *'}
                   </label>
                   <input
                     type="text"
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
-                    placeholder="VD: Trường THPT Chu Văn An"
+                    placeholder="VD: Trường THPT Quỳnh Lưu 4"
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none"
                   />
                 </div>
@@ -453,7 +457,7 @@ export const AuthModal: React.FC<{
 
                 <div>
                   <label className="mb-1 block text-xs font-bold text-stone-700">
-                    {role === 'coordinator' ? 'Khu vực quản lý *' : 'Khu vực *'}
+                    Khu vực *
                   </label>
                   <select
                     value={region}
@@ -536,40 +540,38 @@ export const AuthModal: React.FC<{
                   </>
                 )}
 
-                {role !== 'coordinator' && (
-                  <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                      {role === 'student'
-                        ? 'Nhóm ngành quan tâm'
-                        : 'Các nhóm ngành có thể tư vấn'}
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {MAJOR_GROUPS.map((grp) => {
-                        const active = selectedMajors.includes(grp);
-                        return (
-                          <button
-                            key={grp}
-                            type="button"
-                            onClick={() => toggleMajorGroup(grp)}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                              active
-                                ? 'border-amber-500 bg-orange-600 text-white'
-                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-amber-300'
-                            }`}
-                          >
-                            {grp}
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                    {role === 'student'
+                      ? 'Nhóm ngành quan tâm'
+                      : 'Các nhóm ngành có thể tư vấn'}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MAJOR_GROUPS.map((grp) => {
+                      const active = selectedMajors.includes(grp);
+                      return (
+                        <button
+                          key={grp}
+                          type="button"
+                          onClick={() => toggleMajorGroup(grp)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-amber-500 bg-orange-600 text-white'
+                              : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-amber-300'
+                          }`}
+                        >
+                          {grp}
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
+                </div>
               </div>
 
               <p className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
                 Lưu ý demo: Phiên bản này lưu dữ liệu hoàn toàn trên LocalStorage của trình duyệt và
-                cho phép đăng ký thử nghiệm cả 3 vai trò để trình diễn phân quyền. Vai trò tài khoản
-                không thể tự thay đổi sau khi tạo.
+                chỉ cho phép đăng ký tài khoản Học sinh hoặc Người tư vấn. Tài khoản Điều phối viên
+                (admin) là duy nhất và cố định, không thể tạo thêm.
               </p>
 
               <div className="flex justify-end gap-2 pt-1">

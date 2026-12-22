@@ -289,7 +289,7 @@ export function createSeedHandbookEntries(): HandbookEntry[] {
       answer:
         'Nội dung minh họa chờ kiểm duyệt: Trong học kỳ đầu tiên nên dành tối thiểu 6–8 tuần làm quen với lịch tín chỉ trước khi nhận việc làm thêm. Ưu tiên công việc liên quan kỹ năng như trợ giảng tiếng Anh hoặc hỗ trợ văn phòng tối đa 12–15 giờ/tuần để không hụt kiến thức các môn cơ sở ngành.',
       authorId: 'user-advisor-2',
-      authorName: 'Lê Khánh Linh (Cố vấn minh họa)',
+      authorName: 'Cô Nguyễn Thị Lý (Cố vấn minh họa)',
       authorRoleLabel: 'Bài đóng góp chờ duyệt (Minh họa)',
       university: 'Trường ĐH Ngoại thương (Minh họa)',
       major: 'Kinh tế quốc tế',

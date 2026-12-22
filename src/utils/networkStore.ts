@@ -67,9 +67,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       passwordHash: demoPass,
       role: 'student',
       fullName: 'Nguyễn Minh Anh',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       createdAt: today,
     },
     {
@@ -78,9 +78,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       passwordHash: demoPass,
       role: 'student',
       fullName: 'Trần Hoàng Nam',
-      school: 'Trường THPT Lê Quý Đôn',
-      province: 'TP. Hồ Chí Minh',
-      region: 'Đông Nam Bộ',
+      school: 'Trường THPT Diễn Châu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       createdAt: today,
     },
     {
@@ -89,42 +89,53 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       passwordHash: demoPass,
       role: 'student',
       fullName: 'Phạm Thu Hà',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 2',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       createdAt: today,
     },
     {
       id: 'user-advisor-1',
-      identifier: 'covan.an@demo.vn',
+      identifier: 'covan.man@demo.vn',
       passwordHash: demoPass,
       role: 'advisor',
-      fullName: 'Đỗ Quốc An',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'Cô Vũ Thị Mận',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       createdAt: today,
     },
     {
       id: 'user-advisor-2',
-      identifier: 'covan.linh@demo.vn',
+      identifier: 'covan.ly@demo.vn',
       passwordHash: demoPass,
       role: 'advisor',
-      fullName: 'Lê Khánh Linh',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'Cô Nguyễn Thị Lý',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
+      createdAt: today,
+    },
+    {
+      id: 'user-advisor-3',
+      identifier: 'covan.quy@demo.vn',
+      passwordHash: demoPass,
+      role: 'advisor',
+      fullName: 'Cô Nguyễn Thị Qúy',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       createdAt: today,
     },
     {
       id: 'user-coordinator-1',
-      identifier: 'dieuphoi@demo.vn',
+      identifier: 'admin',
       passwordHash: demoPass,
       role: 'coordinator',
-      fullName: 'Cô Nguyễn Thanh Mai',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'admin',
+      school: '',
+      province: '',
+      region: '',
       createdAt: today,
     },
   ];
@@ -134,10 +145,10 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       userId: 'user-student-1',
       linkedAccountId: 'acc-1',
       fullName: 'Nguyễn Minh Anh',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
       grade: 'Lớp 12',
-      region: 'Đồng bằng sông Hồng',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       interestedMajorGroups: [
         'Công nghệ thông tin & Khoa học dữ liệu',
         'Logistics và Quản lý chuỗi cung ứng',
@@ -149,10 +160,10 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       userId: 'user-student-2',
       linkedAccountId: 'acc-2',
       fullName: 'Trần Hoàng Nam',
-      school: 'Trường THPT Lê Quý Đôn',
-      province: 'TP. Hồ Chí Minh',
+      school: 'Trường THPT Diễn Châu 4',
+      province: 'Nghệ An',
       grade: 'Lớp 11',
-      region: 'Đông Nam Bộ',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       interestedMajorGroups: ['Truyền thông đa phương tiện', 'Ngôn ngữ học ứng dụng'],
       updatedAt: today,
     },
@@ -160,10 +171,10 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       userId: 'user-student-3',
       linkedAccountId: 'acc-3',
       fullName: 'Phạm Thu Hà',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
+      school: 'Trường THPT Quỳnh Lưu 2',
+      province: 'Nghệ An',
       grade: 'Lớp 12',
-      region: 'Đồng bằng sông Hồng',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       interestedMajorGroups: ['Sư phạm', 'Ngôn ngữ học ứng dụng'],
       updatedAt: today,
     },
@@ -172,14 +183,14 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
   const advisorProfiles: AdvisorProfile[] = [
     {
       userId: 'user-advisor-1',
-      fullName: 'Đỗ Quốc An',
-      highSchool: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'Cô Vũ Thị Mận',
+      highSchool: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       university: 'Đại học Bách khoa Hà Nội (Dữ liệu minh họa)',
       major: 'Logistics và Quản lý chuỗi cung ứng / CNTT',
-      graduationYear: 'Khóa 2021–2025',
-      bio: 'Tài khoản cố vấn minh họa phụ trách nhóm học sinh THPT Chu Văn An quan tâm đến Công nghệ, Logistics và cách tối ưu nguyện vọng.',
+      graduationYear: 'Giảng viên / Cố vấn hướng nghiệp',
+      bio: 'Tài khoản cố vấn minh họa phụ trách nhóm học sinh THPT Quỳnh Lưu 4 (Nghệ An) quan tâm đến Công nghệ, Logistics và cách tối ưu nguyện vọng.',
       majorGroups: [
         'Logistics và Quản lý chuỗi cung ứng',
         'Công nghệ thông tin & Khoa học dữ liệu',
@@ -188,17 +199,31 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
     },
     {
       userId: 'user-advisor-2',
-      fullName: 'Lê Khánh Linh',
-      highSchool: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'Cô Nguyễn Thị Lý',
+      highSchool: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       university: 'Trường Đại học Ngoại thương (Dữ liệu minh họa)',
       major: 'Kinh tế quốc tế',
-      graduationYear: 'Khóa 2022–2026',
-      bio: 'Tài khoản cố vấn minh họa hỗ trợ giải đáp về Kinh tế quốc tế, Truyền thông đa phương tiện, Sư phạm và cân bằng ngoại ngữ.',
+      graduationYear: 'Cố vấn tuyển sinh',
+      bio: 'Tài khoản cố vấn minh họa tại Trường THPT Quỳnh Lưu 4 (Nghệ An), giải đáp về Kinh tế quốc tế, Truyền thông đa phương tiện và chiến lược xét tuyển.',
       majorGroups: [
         'Kinh tế quốc tế',
         'Truyền thông đa phương tiện',
+      ],
+      updatedAt: today,
+    },
+    {
+      userId: 'user-advisor-3',
+      fullName: 'Cô Nguyễn Thị Qúy',
+      highSchool: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
+      university: 'Trường Đại học Sư phạm Hà Nội (Dữ liệu minh họa)',
+      major: 'Sư phạm & Ngôn ngữ học ứng dụng',
+      graduationYear: 'Cố vấn học thuật',
+      bio: 'Tài khoản cố vấn minh họa tại Trường THPT Quỳnh Lưu 4 (Nghệ An), đồng hành tìm hiểu khối ngành Sư phạm, Ngôn ngữ học ứng dụng và cân bằng ngoại ngữ.',
+      majorGroups: [
         'Sư phạm',
         'Ngôn ngữ học ứng dụng',
       ],
@@ -209,10 +234,10 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
   const coordinatorProfiles: CoordinatorProfile[] = [
     {
       userId: 'user-coordinator-1',
-      fullName: 'Cô Nguyễn Thanh Mai',
-      organization: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      fullName: 'admin',
+      organization: '',
+      province: '',
+      region: '',
       updatedAt: today,
     },
   ];
@@ -223,9 +248,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       name: 'Nhóm tư vấn Sư phạm',
       majorGroup: 'Sư phạm',
       description: 'Tìm hiểu đặc thù đào tạo giáo viên, nghiệp vụ sư phạm, chính sách học phí và môi trường thực tập.',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 2',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       targetStudentsMin: 10,
       targetStudentsMax: 15,
       targetAdvisorsMin: 1,
@@ -243,9 +268,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       name: 'Nhóm tư vấn Ngôn ngữ học ứng dụng',
       majorGroup: 'Ngôn ngữ học ứng dụng',
       description: 'Chia sẻ chương trình học, yêu cầu ngoại ngữ đầu vào – đầu ra và hướng đi thực tế sau tốt nghiệp.',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Diễn Châu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       targetStudentsMin: 10,
       targetStudentsMax: 15,
       targetAdvisorsMin: 1,
@@ -263,9 +288,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       name: 'Nhóm tư vấn Truyền thông đa phương tiện',
       majorGroup: 'Truyền thông đa phương tiện',
       description: 'Trao đổi về đồ án sản xuất nội dung, chi phí thiết bị, xây dựng portfolio và kỹ năng làm việc nhóm.',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Diễn Châu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       targetStudentsMin: 10,
       targetStudentsMax: 15,
       targetAdvisorsMin: 1,
@@ -283,9 +308,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       name: 'Nhóm tư vấn Kinh tế quốc tế',
       majorGroup: 'Kinh tế quốc tế',
       description: 'Kết nối sinh viên khối Kinh tế để hiểu rõ khối lượng Toán/Kinh tế lượng, tiếng Anh và cơ hội thực tập.',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 2',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       targetStudentsMin: 10,
       targetStudentsMax: 15,
       targetAdvisorsMin: 1,
@@ -303,9 +328,9 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       name: 'Nhóm tư vấn Logistics & Chuỗi cung ứng',
       majorGroup: 'Logistics và Quản lý chuỗi cung ứng',
       description: 'Giải đáp sự khác biệt giữa Logistics định hướng Kinh tế và Kỹ thuật, kỹ năng Excel/ERP và việc làm.',
-      school: 'Trường THPT Chu Văn An',
-      province: 'Hà Nội',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      province: 'Nghệ An',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       targetStudentsMin: 10,
       targetStudentsMax: 15,
       targetAdvisorsMin: 1,
@@ -324,8 +349,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
     { id: 'gm-1', groupId: 'grp-lg', userId: 'user-advisor-1', roleInGroup: 'advisor', joinedAt: today },
     { id: 'gm-2', groupId: 'grp-kt', userId: 'user-advisor-2', roleInGroup: 'advisor', joinedAt: today },
     { id: 'gm-3', groupId: 'grp-tt', userId: 'user-advisor-2', roleInGroup: 'advisor', joinedAt: today },
-    { id: 'gm-4', groupId: 'grp-sp', userId: 'user-advisor-2', roleInGroup: 'advisor', joinedAt: today },
-    { id: 'gm-5', groupId: 'grp-nn', userId: 'user-advisor-2', roleInGroup: 'advisor', joinedAt: today },
+    { id: 'gm-4', groupId: 'grp-sp', userId: 'user-advisor-3', roleInGroup: 'advisor', joinedAt: today },
+    { id: 'gm-5', groupId: 'grp-nn', userId: 'user-advisor-3', roleInGroup: 'advisor', joinedAt: today },
     { id: 'gm-6', groupId: 'grp-lg', userId: 'user-student-1', roleInGroup: 'student', joinedAt: today },
     { id: 'gm-7', groupId: 'grp-sp', userId: 'user-student-3', roleInGroup: 'student', joinedAt: today },
   ];
@@ -336,8 +361,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       advisorId: 'user-advisor-1',
       studentId: 'user-student-1',
       groupId: 'grp-lg',
-      school: 'Trường THPT Chu Văn An',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 4',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       majorGroup: 'Logistics và Quản lý chuỗi cung ứng',
       assignedBy: 'user-coordinator-1',
       assignedAt: today,
@@ -347,8 +372,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       advisorId: 'user-advisor-2',
       studentId: 'user-student-3',
       groupId: 'grp-sp',
-      school: 'Trường THPT Chu Văn An',
-      region: 'Đồng bằng sông Hồng',
+      school: 'Trường THPT Quỳnh Lưu 2',
+      region: 'Bắc Trung Bộ và Duyên hải miền Trung',
       majorGroup: 'Sư phạm',
       assignedBy: 'user-coordinator-1',
       assignedAt: today,
@@ -360,8 +385,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       id: 'q-net-1',
       studentId: 'user-student-1',
       studentName: 'Nguyễn Minh Anh',
-      studentSchool: 'Trường THPT Chu Văn An',
-      studentRegion: 'Đồng bằng sông Hồng',
+      studentSchool: 'Trường THPT Quỳnh Lưu 4',
+      studentRegion: 'Bắc Trung Bộ và Duyên hải miền Trung',
       groupId: 'grp-lg',
       majorGroup: 'Logistics và Quản lý chuỗi cung ứng',
       title: 'Phân vân giữa Khoa học máy tính và Logistics định hướng hệ thống',
@@ -374,8 +399,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       id: 'q-net-2',
       studentId: 'user-student-3',
       studentName: 'Phạm Thu Hà',
-      studentSchool: 'Trường THPT Chu Văn An',
-      studentRegion: 'Đồng bằng sông Hồng',
+      studentSchool: 'Trường THPT Quỳnh Lưu 2',
+      studentRegion: 'Bắc Trung Bộ và Duyên hải miền Trung',
       groupId: 'grp-sp',
       majorGroup: 'Sư phạm',
       title: 'Học Sư phạm Tiếng Anh có dễ chuyển sang làm biên soạn học liệu không?',
@@ -384,8 +409,8 @@ export function createSeedNetworkData(): NetworkDataSnapshot {
       status: 'answered',
       answer:
         'Minh họa phản hồi cố vấn: Có rất nhiều cựu sinh viên Sư phạm Tiếng Anh làm song song hoặc chuyển hướng sang thiết kế học liệu, kiểm định chương trình và đào tạo tại doanh nghiệp. Bạn nên lưu ý điều kiện cam kết nếu nhận hỗ trợ học phí theo quy định hiện hành.',
-      answeredBy: 'user-advisor-2',
-      answeredByName: 'Lê Khánh Linh',
+      answeredBy: 'user-advisor-3',
+      answeredByName: 'Cô Nguyễn Thị Qúy',
       answeredAt: today,
       createdAt: today,
     },
@@ -446,19 +471,200 @@ export function loadNetworkData(): NetworkDataSnapshot {
     return seed;
   }
 
-  return {
-    users,
-    studentProfiles: readList<NetworkStudentProfile>(NETWORK_STORAGE_KEYS.studentProfiles) || seed.studentProfiles,
-    advisorProfiles: readList<AdvisorProfile>(NETWORK_STORAGE_KEYS.advisorProfiles) || seed.advisorProfiles,
-    coordinatorProfiles:
-      readList<CoordinatorProfile>(NETWORK_STORAGE_KEYS.coordinatorProfiles) || seed.coordinatorProfiles,
-    consultationGroups:
-      readList<ConsultationGroup>(NETWORK_STORAGE_KEYS.consultationGroups) || seed.consultationGroups,
-    groupMembers: readList<GroupMember>(NETWORK_STORAGE_KEYS.groupMembers) || seed.groupMembers,
-    advisorAssignments:
-      readList<AdvisorAssignment>(NETWORK_STORAGE_KEYS.advisorAssignments) || seed.advisorAssignments,
-    questions: readList<StudentQuestion>(NETWORK_STORAGE_KEYS.questions) || seed.questions,
-    handbookEntries: readList<HandbookEntry>(NETWORK_STORAGE_KEYS.handbookEntries) || seed.handbookEntries,
+  let migrated = false;
+  const seedUserById = new Map(seed.users.map((u) => [u.id, u]));
+  const seedStuById = new Map(seed.studentProfiles.map((p) => [p.userId, p]));
+  const seedAdvById = new Map(seed.advisorProfiles.map((p) => [p.userId, p]));
+  const seedGrpById = new Map(seed.consultationGroups.map((g) => [g.id, g]));
+
+  // Chỉ giữ duy nhất 1 tài khoản Điều phối viên cố định (admin, không có địa chỉ)
+  const dedupedUsers = users.filter((u) => !(u.role === 'coordinator' && u.id !== 'user-coordinator-1'));
+  if (dedupedUsers.length !== users.length) migrated = true;
+
+  const nextUsers = dedupedUsers.map((u) => {
+    const seedMatch = seedUserById.get(u.id);
+    if (u.id === 'user-coordinator-1') {
+      if (u.fullName !== 'admin' || u.identifier !== 'admin' || u.school !== '' || u.province !== '' || u.region !== '') {
+        migrated = true;
+        return { ...u, fullName: 'admin', identifier: 'admin', school: '', province: '', region: '' };
+      }
+      return u;
+    }
+    if (seedMatch && (u.fullName !== seedMatch.fullName || u.identifier !== seedMatch.identifier || u.school !== seedMatch.school || u.province !== seedMatch.province || u.region !== seedMatch.region)) {
+      if (
+        ['Chu Văn An', 'Lê Quý Đôn', 'Đỗ Quốc An', 'Lê Khánh Linh'].some((old) =>
+          `${u.school} ${u.fullName}`.includes(old)
+        ) ||
+        u.id.startsWith('user-advisor-')
+      ) {
+        migrated = true;
+        return {
+          ...u,
+          identifier: seedMatch.identifier,
+          fullName: seedMatch.fullName,
+          school: seedMatch.school,
+          province: seedMatch.province,
+          region: seedMatch.region,
+        };
+      }
+    }
+    return u;
+  });
+
+  if (!nextUsers.some((u) => u.id === 'user-advisor-3')) {
+    const seedAdv3 = seed.users.find((u) => u.id === 'user-advisor-3');
+    if (seedAdv3) {
+      migrated = true;
+      nextUsers.push(seedAdv3);
+    }
+  }
+  if (!nextUsers.some((u) => u.id === 'user-coordinator-1')) {
+    const seedAdmin = seed.users.find((u) => u.id === 'user-coordinator-1');
+    if (seedAdmin) {
+      migrated = true;
+      nextUsers.push(seedAdmin);
+    }
+  }
+
+  const rawStudentProfiles =
+    readList<NetworkStudentProfile>(NETWORK_STORAGE_KEYS.studentProfiles) || seed.studentProfiles;
+  const nextStudentProfiles = rawStudentProfiles.map((p) => {
+    const s = seedStuById.get(p.userId);
+    if (s && (p.school.includes('Chu Văn An') || p.school.includes('Lê Quý Đôn'))) {
+      migrated = true;
+      return { ...p, school: s.school, province: s.province, region: s.region };
+    }
+    return p;
+  });
+
+  const rawAdvisorProfiles =
+    readList<AdvisorProfile>(NETWORK_STORAGE_KEYS.advisorProfiles) || seed.advisorProfiles;
+  const nextAdvisorProfiles = rawAdvisorProfiles.map((p) => {
+    const s = seedAdvById.get(p.userId);
+    if (
+      s &&
+      (p.fullName !== s.fullName ||
+        p.highSchool !== s.highSchool ||
+        p.province !== s.province ||
+        p.region !== s.region)
+    ) {
+      migrated = true;
+      return {
+        ...p,
+        fullName: s.fullName,
+        highSchool: s.highSchool,
+        province: s.province,
+        region: s.region,
+        bio: s.bio,
+      };
+    }
+    return p;
+  });
+  if (!nextAdvisorProfiles.some((p) => p.userId === 'user-advisor-3')) {
+    const seedProf3 = seed.advisorProfiles.find((p) => p.userId === 'user-advisor-3');
+    if (seedProf3) {
+      migrated = true;
+      nextAdvisorProfiles.push(seedProf3);
+    }
+  }
+
+  const rawCoordProfiles =
+    readList<CoordinatorProfile>(NETWORK_STORAGE_KEYS.coordinatorProfiles) ||
+    seed.coordinatorProfiles;
+  const nextCoordProfiles = rawCoordProfiles
+    .filter((p) => p.userId === 'user-coordinator-1')
+    .map((p) => {
+      if (p.fullName !== 'admin' || p.organization !== '' || p.province !== '' || p.region !== '') {
+        migrated = true;
+        return { ...p, fullName: 'admin', organization: '', province: '', region: '' };
+      }
+      return p;
+    });
+  if (nextCoordProfiles.length === 0) {
+    migrated = true;
+    nextCoordProfiles.push(...seed.coordinatorProfiles);
+  }
+
+  const rawGroups =
+    readList<ConsultationGroup>(NETWORK_STORAGE_KEYS.consultationGroups) || seed.consultationGroups;
+  const nextGroups = rawGroups.map((g) => {
+    const sg = seedGrpById.get(g.id);
+    if (sg && g.school.includes('Chu Văn An')) {
+      migrated = true;
+      return { ...g, school: sg.school, province: sg.province, region: sg.region };
+    }
+    return g;
+  });
+
+  const rawAssignments =
+    readList<AdvisorAssignment>(NETWORK_STORAGE_KEYS.advisorAssignments) || seed.advisorAssignments;
+  const nextAssignments = rawAssignments.map((a) => {
+    if (a.school.includes('Chu Văn An')) {
+      const stu = nextStudentProfiles.find((s) => s.userId === a.studentId);
+      migrated = true;
+      return {
+        ...a,
+        school: stu?.school || 'Trường THPT Quỳnh Lưu 4',
+        region: 'Bắc Trung Bộ và Duyên hải miền Trung',
+      };
+    }
+    return a;
+  });
+
+  const rawQuestions = readList<StudentQuestion>(NETWORK_STORAGE_KEYS.questions) || seed.questions;
+  const nextQuestions = rawQuestions.map((q) => {
+    let updated = q;
+    if (q.answeredByName === 'Lê Khánh Linh') {
+      migrated = true;
+      updated = { ...updated, answeredBy: 'user-advisor-3', answeredByName: 'Cô Nguyễn Thị Qúy' };
+    }
+    if (q.answeredByName === 'Đỗ Quốc An') {
+      migrated = true;
+      updated = { ...updated, answeredByName: 'Cô Vũ Thị Mận' };
+    }
+    if (updated.studentSchool.includes('Chu Văn An') || updated.studentSchool.includes('Lê Quý Đôn')) {
+      const stu = nextStudentProfiles.find((s) => s.userId === updated.studentId);
+      migrated = true;
+      updated = {
+        ...updated,
+        studentSchool: stu?.school || 'Trường THPT Quỳnh Lưu 4',
+        studentRegion: 'Bắc Trung Bộ và Duyên hải miền Trung',
+      };
+    }
+    return updated;
+  });
+
+  const rawHandbook =
+    readList<HandbookEntry>(NETWORK_STORAGE_KEYS.handbookEntries) || seed.handbookEntries;
+  const nextHandbook = rawHandbook.map((h) => {
+    if (h.authorName === 'Lê Khánh Linh (Cố vấn minh họa)') {
+      migrated = true;
+      return { ...h, authorName: 'Cô Nguyễn Thị Lý (Cố vấn minh họa)' };
+    }
+    return h;
+  });
+
+  const rawGroupMembers =
+    readList<GroupMember>(NETWORK_STORAGE_KEYS.groupMembers) || seed.groupMembers;
+  const nextGroupMembers = [...rawGroupMembers];
+  if (!nextGroupMembers.some((m) => m.userId === 'user-advisor-3')) {
+    migrated = true;
+    nextGroupMembers.push(
+      { id: 'gm-adv3-sp', groupId: 'grp-sp', userId: 'user-advisor-3', roleInGroup: 'advisor', joinedAt: todayISO() },
+      { id: 'gm-adv3-nn', groupId: 'grp-nn', userId: 'user-advisor-3', roleInGroup: 'advisor', joinedAt: todayISO() }
+    );
+  }
+
+  const snapshot: NetworkDataSnapshot = {
+    users: nextUsers,
+    studentProfiles: nextStudentProfiles,
+    advisorProfiles: nextAdvisorProfiles,
+    coordinatorProfiles: nextCoordProfiles,
+    consultationGroups: nextGroups,
+    groupMembers: nextGroupMembers,
+    advisorAssignments: nextAssignments,
+    questions: nextQuestions,
+    handbookEntries: nextHandbook,
     handbookFavorites:
       readList<HandbookFavorite>(NETWORK_STORAGE_KEYS.handbookFavorites) || seed.handbookFavorites,
     recommendationRequests:
@@ -467,6 +673,11 @@ export function loadNetworkData(): NetworkDataSnapshot {
     confidenceRecords: readList<ConfidenceRecord>(NETWORK_STORAGE_KEYS.confidenceRecords) || [],
     notifications: readList<AppNotification>(NETWORK_STORAGE_KEYS.notifications) || [],
   };
+
+  if (migrated) {
+    saveNetworkData(snapshot);
+  }
+  return snapshot;
 }
 
 export function saveNetworkData(data: NetworkDataSnapshot): void {
@@ -584,13 +795,19 @@ export function registerAccount(
   const province = payload.province.trim();
   const region = payload.region.trim();
 
+  if (payload.role === 'coordinator') {
+    return {
+      ok: false,
+      error: 'Tài khoản Điều phối viên (admin) là duy nhất và cố định, không thể đăng ký thêm.',
+    };
+  }
   if (!fullName || !identifier || !payload.password.trim() || !school || !province || !region) {
     return { ok: false, error: 'Vui lòng điền đầy đủ các trường thông tin bắt buộc (*).' };
   }
   if (payload.password.trim().length < 4) {
     return { ok: false, error: 'Mật khẩu cần tối thiểu 4 ký tự.' };
   }
-  if (data.users.some((u) => u.identifier.toLowerCase() === identifier)) {
+  if (identifier === 'admin' || data.users.some((u) => u.identifier.toLowerCase() === identifier)) {
     return { ok: false, error: 'Email hoặc tên đăng nhập này đã được sử dụng.' };
   }
 

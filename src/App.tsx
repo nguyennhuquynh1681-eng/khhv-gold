@@ -864,10 +864,14 @@ export default function App() {
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="truncate font-bold text-stone-900">{currentUser.fullName}</span>
-                <span aria-hidden="true">·</span>
-                <span className="truncate">
-                  {currentUser.school} · {currentUser.region}
-                </span>
+                {[currentUser.school, currentUser.region].filter(Boolean).length > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="truncate">
+                      {[currentUser.school, currentUser.region].filter(Boolean).join(' · ')}
+                    </span>
+                  </>
+                )}
               </div>
 
               <div className="relative flex flex-wrap items-center gap-2">

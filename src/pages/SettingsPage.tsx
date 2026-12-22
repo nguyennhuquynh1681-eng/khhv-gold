@@ -129,7 +129,17 @@ export const SettingsPage: React.FC<{
                 Vai trò hiện tại (không thể tự thay đổi): {ROLE_META[currentUser.role].label}
               </div>
               <div className="mt-1.5 text-xs text-stone-700">
-                {currentUser.identifier} · {currentUser.school} · {currentUser.province} ({currentUser.region})
+                {[
+                  currentUser.identifier,
+                  currentUser.school,
+                  currentUser.province
+                    ? currentUser.region
+                      ? `${currentUser.province} (${currentUser.region})`
+                      : currentUser.province
+                    : currentUser.region,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </div>
             </div>
           )}
