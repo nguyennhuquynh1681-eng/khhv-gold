@@ -1,0 +1,589 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted marker document confirming System Admin privilege. Created exclusively via Firebase Console or trusted server Admin SDK. Never writable by clients.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean", "description": "Must be true for Admin access to be valid." },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "UID or 'console_bootstrap' identifier of the grantor." },
+        "grantedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when Admin access was granted." },
+        "note": { "type": "string", "maxLength": 300, "description": "Reason or reference note for Admin grant." }
+      },
+      "required": ["active", "grantedBy", "grantedAt"]
+    },
+    "CoordinatorScope": {
+      "title": "CoordinatorScope",
+      "description": "Trusted scope definition for a Coordinator. Uses explicit scopeMode (no ambiguous OR between school and region). Writable only by trusted server on Admin action.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "scopeMode": { "type": "string", "enum": ["single_school", "multi_school", "region"] },
+        "primarySchoolId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolIds": { "type": "array", "description": "Bounded list (max 10) of canonical schoolId values used when scopeMode is multi_school." },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["active", "scopeMode", "schoolIds", "regionCode", "assignedBy", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private identity and RBAC account record (contains PII: email). Only Student self-registration is allowed; Advisor, Coordinator, and Admin must be provisioned via trusted server process.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 254 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "advisor", "coordinator", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "status", "schoolId", "schoolName", "province", "regionCode", "regionName", "createdAt", "updatedAt"]
+    },
+    "HandbookFavorite": {
+      "title": "HandbookFavorite",
+      "description": "Student/user saved reference to a published handbook entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "entryId", "savedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Scoped in-app notification delivered to a specific user. Creation restricted by sender role and assignment/scope.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["student", "advisor", "coordinator", "admin", "system"] },
+        "type": { "type": "string", "enum": ["proposal", "proposal_response", "question", "answer", "handbook", "assignment", "group", "announcement", "security"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderId", "senderRole", "type", "title", "message", "read", "createdAt"]
+    },
+    "MigrationMeta": {
+      "title": "MigrationMeta",
+      "description": "Tracks one-time localStorage import completion per user to avoid duplicate imports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schemaVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "importedOptionsCount": { "type": "integer" },
+        "importedJournalsCount": { "type": "integer" },
+        "importedTestsCount": { "type": "integer" },
+        "importedAiMessagesCount": { "type": "integer" },
+        "migratedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "schemaVersion", "importedOptionsCount", "importedJournalsCount", "importedTestsCount", "importedAiMessagesCount", "migratedAt"]
+    },
+    "AdvisorProfile": {
+      "title": "AdvisorProfile",
+      "description": "Non-PII directory profile of an approved advisor for student discovery. Contains no email or phone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "highSchool": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "major": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "graduationYear": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "majorGroups": { "type": "array", "description": "Bounded list (max 6) from MAJOR_GROUPS allowlist." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "schoolId", "highSchool", "province", "regionCode", "regionName", "university", "major", "graduationYear", "bio", "majorGroups", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student-entered administrative profile separated from server-computed metrics. schoolId and regionCode are immutable by client after creation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "studentCode": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "grade": { "type": "string", "enum": ["Lớp 10", "Lớp 11", "Lớp 12"] },
+        "interestedMajorGroups": { "type": "array", "description": "Bounded list (max 6) from MAJOR_GROUPS allowlist." },
+        "anonymizeInReport": { "type": "boolean" },
+        "journeyStartDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "studentCode", "schoolId", "schoolName", "province", "regionCode", "regionName", "grade", "interestedMajorGroups", "anonymizeInReport", "journeyStartDate", "updatedAt"]
+    },
+    "StudentMetrics": {
+      "title": "StudentMetrics",
+      "description": "System-computed analytics snapshot (overloadScore, overloadLevel, optionsCount, latestConfidence, consultationStatus). Strictly read-only for all clients; writable only by trusted server.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overloadScore": { "type": "number", "description": "0..100 computed server-side." },
+        "overloadLevel": { "type": "string", "enum": ["stable", "watch", "moderate", "high"] },
+        "latestConfidence": { "type": "number", "description": "0..5 or 0..10 scale computed server-side." },
+        "optionsCount": { "type": "integer", "description": "Active (non-eliminated) option count." },
+        "consultationStatus": { "type": "string", "enum": ["none", "waiting_advisor", "in_progress", "completed"] },
+        "schemaVersion": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "computedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "schoolId", "regionCode", "overloadScore", "overloadLevel", "latestConfidence", "optionsCount", "consultationStatus", "schemaVersion", "computedAt"]
+    },
+    "StudentWorkspace": {
+      "title": "StudentWorkspace",
+      "description": "Student self-managed academic profile, method selections, criteria weights, comparison picks, and score commitment. Validated strictly per action on update.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "academicProfile": { "type": "object", "description": "Nested map: scores(9 subjects 0..10), desiredCombos[], strengths[], customStrength, gpaByGrade, mockExams, competencyScores, certificates, favoriteSubjects[], customFavoriteSubject, hobbies, careerFields[], customCareerField." },
+        "interestedMethodCodes": { "type": "array", "description": "Bounded list (max 15) of MOET method codes." },
+        "customAdmissionMethods": { "type": "array", "description": "Bounded list (max 10) of custom method names (each <= 120 chars)." },
+        "criteriaConfig": { "type": "object", "description": "Nested map: customLabel (<= 80) and weights (8 criteria keys, integer 1..5)." },
+        "selectedCompareIds": { "type": "array", "description": "Bounded list (max 6) of option IDs." },
+        "scoreCommitment": { "type": "object", "description": "Optional nested map: acceptedMethodCodes[], acceptedAt, signed, targets(6 bounded strings)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "academicProfile", "interestedMethodCodes", "customAdmissionMethods", "criteriaConfig", "selectedCompareIds", "updatedAt"]
+    },
+    "AdmissionOption": {
+      "title": "AdmissionOption",
+      "description": "Single admission wish item stored as a subcollection document under studentWorkspaces/{uid}/options.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "university": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "major": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "method": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "combo": { "type": "string", "maxLength": 40 },
+        "benchmarkScore": { "type": "number" },
+        "strengthTags": { "type": "array", "description": "Bounded list (max 12) of short tags." },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "pros": { "type": "string", "maxLength": 1000 },
+        "cons": { "type": "string", "maxLength": 1000 },
+        "interest": { "type": "number" },
+        "fit": { "type": "number" },
+        "status": { "type": "string", "enum": ["considering", "priority", "eliminated", "decided"] },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "decidedDate": { "type": "string", "maxLength": 10 },
+        "scores": { "type": "object", "description": "Map of 8 criteria keys (1..5)." },
+        "compareNote": { "type": "string", "maxLength": 1000 },
+        "estimatedTuition": { "type": "string", "maxLength": 160 },
+        "statusHistory": { "type": "array", "description": "Bounded list (max 25) of status transitions." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "university", "major", "method", "combo", "benchmarkScore", "strengthTags", "reason", "pros", "cons", "interest", "fit", "status", "startDate", "decidedDate", "scores", "compareNote", "statusHistory", "updatedAt"]
+    },
+    "BehavioralTestResult": {
+      "title": "BehavioralTestResult",
+      "description": "Immutable completed behavioral overload test snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "answers": { "type": "object", "description": "Map q1..q10 with integer values 0..4 (or 1..5)." },
+        "rawScore": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "percentage": { "type": "number" },
+        "level": { "type": "string", "enum": ["low", "mild", "moderate", "high"] },
+        "levelLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dimensions": { "type": "object", "description": "Map: infoLoad, paralysis, regret, stress (numeric >= 0)." },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "recommendations": { "type": "array", "description": "Bounded list (max 10) of strings." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "answers", "rawScore", "maxScore", "percentage", "level", "levelLabel", "dimensions", "summary", "recommendations", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Student personal timeline log inside their workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "time": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["journal", "option", "status", "profile", "method", "test"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "time", "type", "text", "createdAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "PRIVATE student reflection journal. Denied to Advisors and Coordinators; Admin requires active server-issued Break-Glass PrivateAccessGrant.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "optionName": { "type": "string", "maxLength": 200 },
+        "method": { "type": "string", "maxLength": 160 },
+        "interestReason": { "type": "string", "maxLength": 1500 },
+        "hesitationFactors": { "type": "string", "maxLength": 1500 },
+        "decisionReason": { "type": "string", "maxLength": 1500 },
+        "changeFactors": { "type": "string", "maxLength": 1500 },
+        "confidence": { "type": "number" },
+        "confusion": { "type": "number" },
+        "durationMinutes": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "title", "optionName", "method", "interestReason", "hesitationFactors", "decisionReason", "changeFactors", "confidence", "confusion", "durationMinutes", "notes", "createdAt", "updatedAt"]
+    },
+    "AiChatMessage": {
+      "title": "AiChatMessage",
+      "description": "PRIVATE AI advisor conversation message. Denied to Advisors and Coordinators; Admin requires active server-issued Break-Glass PrivateAccessGrant.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "text", "createdAt"]
+    },
+    "PrivateAccessGrant": {
+      "title": "PrivateAccessGrant",
+      "description": "Time-bounded (<= 60 minutes) break-glass authorization allowing an Admin to inspect a specific student's private journals/aiMessages for documented support or safety incidents. Created and revoked exclusively by trusted server with mandatory securityAuditLogs entry.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "ticketRef": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "revoked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "adminUid", "reason", "ticketRef", "revoked", "createdAt", "expiresAt"]
+    },
+    "ConsultationGroup": {
+      "title": "ConsultationGroup",
+      "description": "Consultation group scoped to a canonical schoolId and regionCode. Members live in a subcollection.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "majorGroup": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetStudentsMin": { "type": "integer" },
+        "targetStudentsMax": { "type": "integer" },
+        "targetAdvisorsMin": { "type": "integer" },
+        "targetAdvisorsMax": { "type": "integer" },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "faqs": { "type": "array", "description": "Bounded list (max 20) of FAQ strings." },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "majorGroup", "description", "schoolId", "schoolName", "province", "regionCode", "regionName", "targetStudentsMin", "targetStudentsMax", "targetAdvisorsMin", "targetAdvisorsMax", "status", "faqs", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Membership marker inside consultationGroups/{groupId}/members/{uid}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roleInGroup": { "type": "string", "enum": ["student", "advisor"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "groupId", "roleInGroup", "joinedAt"]
+    },
+    "AdvisorAssignment": {
+      "title": "AdvisorAssignment",
+      "description": "Authoritative advisor-to-student mapping with deterministic ID {advisorId}_{studentId}. Created/deleted exclusively by trusted server so securityAuditLogs is guaranteed.",
+      "type": "object",
+      "properties": {
+        "advisorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "majorGroup": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["advisorId", "studentId", "groupId", "schoolId", "regionCode", "majorGroup", "assignedBy", "assignedAt"]
+    },
+    "StudentQuestion": {
+      "title": "StudentQuestion",
+      "description": "Consultation question submitted by a student; assignedAdvisorId is populated by server or coordinator for statically provable advisor list queries.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAdvisorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "majorGroup": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["open", "answered"] },
+        "answer": { "type": "string", "maxLength": 4000 },
+        "answeredBy": { "type": "string", "maxLength": 128 },
+        "answeredByName": { "type": "string", "maxLength": 120 },
+        "answeredAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "schoolId", "regionCode", "groupId", "majorGroup", "title", "content", "status", "createdAt"]
+    },
+    "HandbookEntry": {
+      "title": "HandbookEntry",
+      "description": "Insider Q&A handbook article moderated by Coordinator/Admin.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "answer": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "authorRoleLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "major": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "cohortOrYear": { "type": "string", "maxLength": 60 },
+        "majorGroup": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "published", "rejected"] },
+        "reviewNote": { "type": "string", "maxLength": 600 },
+        "isIllustrativeSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "answer", "authorId", "authorName", "authorRoleLabel", "university", "major", "cohortOrYear", "majorGroup", "topic", "schoolId", "regionCode", "status", "isIllustrativeSample", "createdAt"]
+    },
+    "RecommendationRequest": {
+      "title": "RecommendationRequest",
+      "description": "Advisor proposal to adjust a student's admission options. Only pending -> accepted/rejected transition allowed.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "advisorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "advisorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "beforeOptions": { "type": "array", "description": "Bounded snapshot (max 25 options)." },
+        "proposedOptions": { "type": "array", "description": "Bounded snapshot (max 25 options)." },
+        "changes": { "type": "array", "description": "Bounded list (max 25) of change summaries." },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "advisorNote": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "studentResponseNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "respondedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "advisorId", "advisorName", "schoolId", "regionCode", "beforeOptions", "proposedOptions", "changes", "reason", "advisorNote", "status", "createdAt"]
+    },
+    "DecisionHistoryRecord": {
+      "title": "DecisionHistoryRecord",
+      "description": "Append-only record of a student's wish-list decision milestone.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "source": { "type": "string", "enum": ["manual", "advisor_proposal", "handbook_reflection"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "beforeSummary": { "type": "string", "maxLength": 600 },
+        "afterSummary": { "type": "string", "maxLength": 600 },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "schoolId", "regionCode", "date", "source", "title", "detail", "actorId", "actorName", "createdAt"]
+    },
+    "ConfidenceRecord": {
+      "title": "ConfidenceRecord",
+      "description": "Append-only confidence tracking entry before/after handbook reading or consultation.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "regionCode": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "maxLength": 128 },
+        "entryQuestion": { "type": "string", "maxLength": 300 },
+        "majorGroup": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "optionName": { "type": "string", "maxLength": 200 },
+        "beforeScore": { "type": "number" },
+        "afterScore": { "type": "number" },
+        "learnedNote": { "type": "string", "maxLength": 1000 },
+        "hesitationNote": { "type": "string", "maxLength": 1000 },
+        "continueChoice": { "type": "string", "maxLength": 120 },
+        "adjustWishChoice": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "schoolId", "regionCode", "majorGroup", "optionName", "beforeScore", "afterScore", "learnedNote", "hesitationNote", "continueChoice", "adjustWishChoice", "createdAt"]
+    },
+    "OperationalActivityLog": {
+      "title": "OperationalActivityLog",
+      "description": "Low-trust client-initiated operational activity log (non-security events). actorRole is cross-checked against DB user doc; immutable after creation.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorRole": { "type": "string", "enum": ["student", "advisor", "coordinator", "admin"] },
+        "action": { "type": "string", "enum": ["QUESTION_SUBMITTED", "QUESTION_ANSWERED", "PROPOSAL_CREATED", "PROPOSAL_RESPONDED", "HANDBOOK_SUBMITTED", "HANDBOOK_REVIEWED", "GROUP_JOINED", "GROUP_LEFT"] },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorRole", "action", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "SecurityAuditLog": {
+      "title": "SecurityAuditLog",
+      "description": "High-trust immutable security audit log written EXCLUSIVELY by trusted server Admin SDK (role changes, suspensions, coordinator scope changes, advisor assignments, break-glass private access). Never writable by clients.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorRole": { "type": "string", "enum": ["student", "advisor", "coordinator", "admin", "system"] },
+        "action": { "type": "string", "enum": ["ROLE_CHANGED", "USER_PROVISIONED", "USER_SUSPENDED", "USER_REACTIVATED", "COORDINATOR_SCOPE_CHANGED", "ASSIGNMENT_CREATED", "ASSIGNMENT_REVOKED", "PRIVATE_DATA_ACCESS_GRANTED", "PRIVATE_DATA_ACCESS_REVOKED", "STUDENT_SCHOOL_CHANGED", "METRICS_RECOMPUTED"] },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "beforeState": { "type": "object" },
+        "afterState": { "type": "object" },
+        "prevHash": { "type": "string", "maxLength": 128 },
+        "entryHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorRole", "action", "targetType", "targetId", "reason", "entryHash", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted Admin marker documents; zero client writes."
+    },
+    "/coordinatorScopes/{uid}": {
+      "schema": { "$ref": "#/entities/CoordinatorScope" },
+      "description": "Authoritative scope mode and school/region bindings for Coordinators."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account identity, RBAC role, status, and PII (email)."
+    },
+    "/users/{uid}/handbookFavorites/{entryId}": {
+      "schema": { "$ref": "#/entities/HandbookFavorite" },
+      "description": "Saved handbook articles per user."
+    },
+    "/users/{uid}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User-scoped notifications with sender scope enforcement."
+    },
+    "/users/{uid}/migrationMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/MigrationMeta" },
+      "description": "One-time localStorage migration tracking per user."
+    },
+    "/advisorProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/AdvisorProfile" },
+      "description": "Non-PII directory of approved Advisors."
+    },
+    "/studentProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student-entered identity profile separated from system-computed analytics."
+    },
+    "/studentMetrics/{uid}": {
+      "schema": { "$ref": "#/entities/StudentMetrics" },
+      "description": "Server-computed student analytics (read-only to all clients)."
+    },
+    "/studentWorkspaces/{uid}": {
+      "schema": { "$ref": "#/entities/StudentWorkspace" },
+      "description": "Student academic profile, admission methods, criteria weights, and score commitment."
+    },
+    "/studentWorkspaces/{uid}/options/{optionId}": {
+      "schema": { "$ref": "#/entities/AdmissionOption" },
+      "description": "Student wish list options as individual subcollection documents."
+    },
+    "/studentWorkspaces/{uid}/testResults/{resultId}": {
+      "schema": { "$ref": "#/entities/BehavioralTestResult" },
+      "description": "Completed behavioral overload test snapshots."
+    },
+    "/studentWorkspaces/{uid}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Student personal journey activity feed."
+    },
+    "/studentWorkspaces/{uid}/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "PRIVATE student reflection journals (Break-Glass Admin only)."
+    },
+    "/studentWorkspaces/{uid}/aiMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AiChatMessage" },
+      "description": "PRIVATE AI advisor chat history (Break-Glass Admin only)."
+    },
+    "/privateAccessGrants/{grantId}": {
+      "schema": { "$ref": "#/entities/PrivateAccessGrant" },
+      "description": "Time-limited break-glass access grants (deterministic ID {studentUid}_{adminUid})."
+    },
+    "/consultationGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/ConsultationGroup" },
+      "description": "Consultation groups scoped by schoolId and regionCode."
+    },
+    "/consultationGroups/{groupId}/members/{uid}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Subcollection tracking members of each consultation group."
+    },
+    "/advisorAssignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/AdvisorAssignment" },
+      "description": "Authoritative advisor-student assignments (deterministic ID {advisorId}_{studentId})."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/StudentQuestion" },
+      "description": "Student consultation questions routed to assigned advisors and scoped coordinators."
+    },
+    "/handbookEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/HandbookEntry" },
+      "description": "Insider Q&A handbook entries moderated before publication."
+    },
+    "/recommendationRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/RecommendationRequest" },
+      "description": "Advisor proposals for adjusting a student's wish list."
+    },
+    "/decisionHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/DecisionHistoryRecord" },
+      "description": "Append-only student decision history records."
+    },
+    "/confidenceRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/ConfidenceRecord" },
+      "description": "Append-only student confidence tracking records."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/OperationalActivityLog" },
+      "description": "Client-initiated operational event logs (DB-verified actorRole, append-only)."
+    },
+    "/securityAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditLog" },
+      "description": "High-trust server-only immutable security audit logs."
+    }
+  }
+}

@@ -45,6 +45,7 @@ import {
 import { formatDateVN, todayISO } from '../utils/storage';
 import { CoordinatorProfilesPanel } from './CoordinatorProfilesPanel';
 import { StudentAnalysisReportView } from './StudentAnalysisReportView';
+import { TelemetryDashboardPanel } from './TelemetryDashboardPanel';
 
 export const AdvisorNetworkView: React.FC<{
   currentUser: AuthUser;
@@ -71,7 +72,7 @@ export const AdvisorNetworkView: React.FC<{
   const [studentTab, setStudentTab] = useState<'groups' | 'questions' | 'proposals' | 'history'>('groups');
   const [advisorTab, setAdvisorTab] = useState<'students' | 'questions' | 'proposals'>('students');
   const [advisorAnalysisStudent, setAdvisorAnalysisStudent] = useState<NetworkStudentProfile | null>(null);
-  const [coordTab, setCoordTab] = useState<'analysis' | 'students' | 'groups' | 'assignments' | 'proposals'>('analysis');
+  const [coordTab, setCoordTab] = useState<'telemetry' | 'analysis' | 'students' | 'groups' | 'assignments' | 'proposals'>('telemetry');
 
   // Student question modal/form
   const [askGroupId, setAskGroupId] = useState<string>('');
@@ -1179,6 +1180,7 @@ export const AdvisorNetworkView: React.FC<{
           <div className="inline-flex flex-wrap gap-1 rounded-xl border border-stone-200 bg-stone-100 p-1">
             {(
               [
+                ['telemetry', 'Theo dõi Telemetry (Cloud)'],
                 ['analysis', 'Hồ sơ phân tích học sinh'],
                 ['students', 'Danh sách học sinh'],
                 ['groups', 'Nhóm tư vấn'],
@@ -1198,6 +1200,8 @@ export const AdvisorNetworkView: React.FC<{
               </button>
             ))}
           </div>
+
+          {coordTab === 'telemetry' && <TelemetryDashboardPanel />}
 
           {coordTab === 'analysis' && (
             <CoordinatorProfilesPanel

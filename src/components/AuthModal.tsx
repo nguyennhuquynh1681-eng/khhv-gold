@@ -20,8 +20,14 @@ import {
   VIETNAM_PROVINCES,
   VIETNAM_REGIONS,
 } from '../types/network';
-import { StudentProfile } from '../types/unichoice';
-import { loginWithCredentials, registerAccount } from '../utils/networkStore';
+import { AppState, StudentProfile } from '../types/unichoice';
+import { hashDemoPassword, loginWithCredentials, registerAccount } from '../utils/networkStore';
+import { createEmptyAccountState, todayISO } from '../utils/storage';
+import {
+  fetchUserByIdentifier,
+  recordTelemetryEvent,
+  upsertUserDoc,
+} from '../services/firestoreSync';
 
 const ROLE_CARDS: { role: Exclude<UserRole, 'coordinator'>; icon: React.FC<{ className?: string }> }[] = [
   { role: 'student', icon: GraduationCap },
@@ -34,7 +40,12 @@ export const AuthModal: React.FC<{
   initialMode?: 'switch' | 'login' | 'register';
   allowClose?: boolean;
   onClose: () => void;
-  onAuthenticated: (user: AuthUser, nextData: NetworkDataSnapshot, isNew: boolean) => void;
+  onAuthenticated: (
+    user: AuthUser,
+    nextData: NetworkDataSnapshot,
+    isNew: boolean,
+    remoteAppState?: AppState | null
+  ) => void;
   onLogout: () => void;
 }> = ({
   networkData,
@@ -49,6 +60,7 @@ export const AuthModal: React.FC<{
     currentUser ? initialMode : 'login'
   );
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Login state
   const [loginId, setLoginId] = useState('');
@@ -76,41 +88,179 @@ export const AuthModal: React.FC<{
     );
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = loginWithCredentials(networkData, loginId, loginPass);
-    if (!res.ok) {
-      setError(res.error);
+    const cleanId = loginId.trim().toLowerCase();
+    const cleanPass = loginPass.trim();
+    if (!cleanId || !cleanPass) {
+      setError('Vui lòng nhập Email/tên đăng nhập và mật khẩu.');
       return;
     }
-    onAuthenticated(res.user, networkData, false);
+
+    setSubmitting(true);
+    try {
+      // Ưu tiên đọc từ Cloud Firestore để đăng nhập xuyên thiết bị
+      let remoteUser = null;
+      try {
+        remoteUser = await fetchUserByIdentifier(cleanId);
+      } catch {
+        // Nếu Rules/mạng tạm lỗi, sẽ thử fallback tài khoản mẫu sẵn trong state
+      }
+
+      if (remoteUser) {
+        if (remoteUser.passwordHash !== hashDemoPassword(cleanPass)) {
+          setError('Thông tin đăng nhập không chính xác.');
+          return;
+        }
+        const authUser: AuthUser = {
+          id: remoteUser.id,
+          identifier: remoteUser.identifier,
+          passwordHash: remoteUser.passwordHash,
+          role: remoteUser.role,
+          fullName: remoteUser.fullName,
+          school: remoteUser.school || '',
+          province: remoteUser.province || '',
+          region: remoteUser.region || '',
+          createdAt: remoteUser.createdAt || todayISO(),
+        };
+
+        const nextUsers = networkData.users.some((u) => u.id === authUser.id)
+          ? networkData.users.map((u) => (u.id === authUser.id ? authUser : u))
+          : [...networkData.users, authUser];
+
+        const nextStuProfiles =
+          remoteUser.studentProfile &&
+          !networkData.studentProfiles.some((s) => s.userId === authUser.id)
+            ? [...networkData.studentProfiles, remoteUser.studentProfile]
+            : networkData.studentProfiles;
+
+        const nextAdvProfiles =
+          remoteUser.advisorProfile &&
+          !networkData.advisorProfiles.some((a) => a.userId === authUser.id)
+            ? [...networkData.advisorProfiles, remoteUser.advisorProfile]
+            : networkData.advisorProfiles;
+
+        const mergedData: NetworkDataSnapshot = {
+          ...networkData,
+          users: nextUsers,
+          studentProfiles: nextStuProfiles,
+          advisorProfiles: nextAdvProfiles,
+        };
+
+        void recordTelemetryEvent({
+          user: authUser,
+          eventType: 'login',
+          summary: `Đăng nhập tài khoản từ Firestore (${authUser.identifier})`,
+          state: remoteUser.appState || null,
+          grade: remoteUser.studentProfile?.grade || '',
+        });
+
+        onAuthenticated(authUser, mergedData, false, remoteUser.appState || null);
+        return;
+      }
+
+      // Fallback tài khoản mẫu có sẵn (và đồng bộ lên Firestore)
+      const res = loginWithCredentials(networkData, loginId, loginPass);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      const stuProf = networkData.studentProfiles.find((s) => s.userId === res.user.id) || null;
+      const advProf = networkData.advisorProfiles.find((a) => a.userId === res.user.id) || null;
+      void upsertUserDoc({
+        user: res.user,
+        linkedAccountId: stuProf?.linkedAccountId,
+        studentProfile: stuProf,
+        advisorProfile: advProf,
+      });
+      void recordTelemetryEvent({
+        user: res.user,
+        eventType: 'login',
+        summary: `Đăng nhập tài khoản (${res.user.identifier})`,
+        grade: stuProf?.grade || '',
+      });
+      onAuthenticated(res.user, networkData, false, null);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = registerAccount(networkData, {
-      role,
-      fullName,
-      identifier,
-      password,
-      school,
-      province,
-      region,
-      grade,
-      interestedMajorGroups: selectedMajors,
-      university,
-      major,
-      graduationYear,
-      bio,
-      majorGroups: selectedMajors,
-    });
-    if (!res.ok) {
-      setError(res.error);
-      return;
+    setSubmitting(true);
+    try {
+      const cleanId = identifier.trim().toLowerCase();
+      if (cleanId) {
+        try {
+          const existingRemote = await fetchUserByIdentifier(cleanId);
+          if (existingRemote) {
+            setError('Email hoặc tên đăng nhập này đã tồn tại trên hệ thống Cloud Firestore.');
+            return;
+          }
+        } catch {
+          // Bỏ qua lỗi kiểm tra tạm thời để registerAccount kiểm tra nội bộ
+        }
+      }
+
+      const res = registerAccount(networkData, {
+        role,
+        fullName,
+        identifier,
+        password,
+        school,
+        province,
+        region,
+        grade,
+        interestedMajorGroups: selectedMajors,
+        university,
+        major,
+        graduationYear,
+        bio,
+        majorGroups: selectedMajors,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+
+      const stuProf = res.nextData.studentProfiles.find((s) => s.userId === res.user.id) || null;
+      const advProf = res.nextData.advisorProfiles.find((a) => a.userId === res.user.id) || null;
+      const initialAppState =
+        res.user.role === 'student' && stuProf
+          ? createEmptyAccountState({
+              fullName: stuProf.fullName,
+              studentCode: `HS-${stuProf.linkedAccountId.slice(-3).toUpperCase()}`,
+              grade: stuProf.grade,
+              school: stuProf.school,
+            })
+          : null;
+
+      const saveRes = await upsertUserDoc({
+        user: res.user,
+        linkedAccountId: stuProf?.linkedAccountId,
+        studentProfile: stuProf,
+        advisorProfile: advProf,
+        appState: initialAppState,
+      });
+
+      if (!saveRes.ok) {
+        setError(`${saveRes.error} (Tài khoản tạm lưu cục bộ cho đến khi kết nối Firestore ổn định.)`);
+      }
+
+      void recordTelemetryEvent({
+        user: res.user,
+        eventType: 'register',
+        summary: `Đăng ký tài khoản mới (${res.user.role}) — ${res.user.school}`,
+        state: initialAppState,
+        grade: stuProf?.grade || '',
+      });
+
+      onAuthenticated(res.user, res.nextData, true, initialAppState);
+    } finally {
+      setSubmitting(false);
     }
-    onAuthenticated(res.user, res.nextData, true);
   };
 
   return (
@@ -220,7 +370,7 @@ export const AuthModal: React.FC<{
               <p className="text-xs leading-relaxed text-stone-600">
                 Chọn bất kỳ tài khoản mẫu nào bên dưới để kiểm thử nhanh quyền hạn của từng vai trò
                 (mật khẩu mặc định của tài khoản mẫu: <strong className="text-stone-900">123456</strong>).
-                Dữ liệu được lưu độc lập trên cùng trình duyệt.
+                Dữ liệu người dùng và học sinh được đồng bộ lên Cloud Firestore.
               </p>
               <div className="space-y-2">
                 {networkData.users.map((u) => {
@@ -332,10 +482,11 @@ export const AuthModal: React.FC<{
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-orange-700"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <LogIn className="h-4 w-4" />
-                  Đăng nhập
+                  {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
                 </button>
               </div>
             </form>
@@ -569,27 +720,31 @@ export const AuthModal: React.FC<{
               </div>
 
               <p className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
-                Lưu ý demo: Phiên bản này lưu dữ liệu hoàn toàn trên LocalStorage của trình duyệt và
-                chỉ cho phép đăng ký tài khoản Học sinh hoặc Người tư vấn. Tài khoản Điều phối viên
-                (admin) là duy nhất và cố định, không thể tạo thêm.
+                Dữ liệu tài khoản, hồ sơ học tập và kết quả phân tích được đồng bộ lên Cloud
+                Firestore để đăng nhập xuyên thiết bị. Hệ thống chỉ cho phép đăng ký tài khoản Học
+                sinh hoặc Người tư vấn; tài khoản Điều phối viên (admin) là duy nhất và cố định.
               </p>
 
               <div className="flex justify-end gap-2 pt-1">
                 {allowClose && (
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={onClose}
-                    className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                    className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-60"
                   >
                     Hủy
                   </button>
                 )}
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <UserPlus className="h-4 w-4" />
-                  Tạo tài khoản {ROLE_META[role].label}
+                  {submitting
+                    ? 'Đang tạo tài khoản...'
+                    : `Tạo tài khoản ${ROLE_META[role].label}`}
                 </button>
               </div>
             </form>

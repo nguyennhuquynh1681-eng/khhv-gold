@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Settings,
@@ -82,6 +82,12 @@ import {
   OptionModal,
   StatusChangeModal,
 } from './components/Modals';
+import {
+  fetchAllUserDocs,
+  recordTelemetryEvent,
+  syncStudentStateToFirestore,
+  TelemetryEventType,
+} from './services/firestoreSync';
 
 type StudentNavItem = {
   id: PageId;
@@ -236,10 +242,113 @@ export default function App() {
   } | null>(null);
 
   const [toasts, setToasts] = useState<{ id: number; text: string; isError?: boolean }[]>([]);
+  const academicSyncTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     saveAccountStore(accountStore);
   }, [accountStore]);
+
+  useEffect(() => {
+    return () => {
+      if (academicSyncTimerRef.current !== null) {
+        window.clearTimeout(academicSyncTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Tải đồng bộ người dùng và dữ liệu học sinh từ Cloud Firestore khi khởi động
+  useEffect(() => {
+    let cancelled = false;
+    fetchAllUserDocs()
+      .then((remoteDocs) => {
+        if (cancelled || remoteDocs.length === 0) return;
+
+        setNetworkData((prev) => {
+          const userMap = new Map(prev.users.map((u) => [u.id, u]));
+          const stuMap = new Map(prev.studentProfiles.map((s) => [s.userId, s]));
+          const advMap = new Map(prev.advisorProfiles.map((a) => [a.userId, a]));
+
+          for (const docItem of remoteDocs) {
+            userMap.set(docItem.id, {
+              id: docItem.id,
+              identifier: docItem.identifier,
+              passwordHash: docItem.passwordHash,
+              role: docItem.role,
+              fullName: docItem.fullName,
+              school: docItem.school,
+              province: docItem.province,
+              region: docItem.region,
+              createdAt: docItem.createdAt,
+            });
+            if (docItem.studentProfile) {
+              stuMap.set(docItem.id, docItem.studentProfile);
+            }
+            if (docItem.advisorProfile) {
+              advMap.set(docItem.id, docItem.advisorProfile);
+            }
+          }
+
+          return {
+            ...prev,
+            users: Array.from(userMap.values()),
+            studentProfiles: Array.from(stuMap.values()),
+            advisorProfiles: Array.from(advMap.values()),
+          };
+        });
+
+        setAccountStore((prev) => {
+          const accMap = new Map(prev.accounts.map((a) => [a.id, a]));
+          let changed = false;
+          for (const docItem of remoteDocs) {
+            if (docItem.role !== 'student' || !docItem.appState) continue;
+            const linkedId =
+              docItem.linkedAccountId || docItem.studentProfile?.linkedAccountId || '';
+            if (!linkedId) continue;
+            accMap.set(linkedId, {
+              id: linkedId,
+              createdAt: docItem.createdAt || todayISO(),
+              state: normalizeAppState(docItem.appState),
+            });
+            changed = true;
+          }
+          if (!changed) return prev;
+          return { ...prev, accounts: Array.from(accMap.values()) };
+        });
+      })
+      .catch(() => {
+        // Giữ nguyên dữ liệu cục bộ nếu chưa cấu hình Rules hoặc mất mạng
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persistStudentToCloud = (
+    nextState: AppState,
+    event?: { type: TelemetryEventType; summary: string },
+    targetUser?: AuthUser | null,
+    explicitLinkedId?: string
+  ) => {
+    const u = targetUser ?? currentUser;
+    if (!u || u.role !== 'student') return;
+    const stuProf = networkData.studentProfiles.find((s) => s.userId === u.id) || null;
+    const linkedId = explicitLinkedId || stuProf?.linkedAccountId || activeAccount.id;
+    void syncStudentStateToFirestore({
+      user: u,
+      linkedAccountId: linkedId,
+      studentProfile: stuProf,
+      appState: nextState,
+    });
+    if (event) {
+      void recordTelemetryEvent({
+        user: u,
+        eventType: event.type,
+        summary: event.summary,
+        state: nextState,
+        grade: stuProf?.grade || nextState.profile.grade,
+      });
+    }
+  };
 
   const notify = (text: string, isError = false) => {
     const id = Date.now() + Math.random();
@@ -301,38 +410,38 @@ export default function App() {
   }, [networkData, currentUser, state.options]);
 
   const handleSaveJournal = (entry: JournalEntry) => {
-    setState((prev) => {
-      const exists = prev.journals.some((j) => j.id === entry.id);
-      const nextJournals = exists
-        ? prev.journals.map((j) => (j.id === entry.id ? entry : j))
-        : [...prev.journals, entry];
-      const actText = exists
-        ? `Chỉnh sửa nhật ký: "${entry.title}"`
-        : `Tạo nhật ký mới: "${entry.title}" (Tự tin ${entry.confidence}/5, Phân vân ${entry.confusion}/5)`;
-      return {
-        ...prev,
-        journals: nextJournals,
-        activities: pushActivity(prev, 'journal', actText),
-      };
-    });
+    const exists = state.journals.some((j) => j.id === entry.id);
+    const nextJournals = exists
+      ? state.journals.map((j) => (j.id === entry.id ? entry : j))
+      : [...state.journals, entry];
+    const actText = exists
+      ? `Chỉnh sửa nhật ký: "${entry.title}"`
+      : `Tạo nhật ký mới: "${entry.title}" (Tự tin ${entry.confidence}/5, Phân vân ${entry.confusion}/5)`;
+    const nextState: AppState = {
+      ...state,
+      journals: nextJournals,
+      activities: pushActivity(state, 'journal', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'journal_saved', summary: actText });
     setJournalModal({ open: false, entry: null });
     notify('Đã lưu nhật ký và cập nhật chỉ số quá tải.');
   };
 
   const handleSaveOption = (option: AdmissionOption, isNew: boolean) => {
-    setState((prev) => {
-      const nextOptions = isNew
-        ? [option, ...prev.options]
-        : prev.options.map((o) => (o.id === option.id ? option : o));
-      const actText = isNew
-        ? `Thêm phương án: ${option.major} – ${option.university}`
-        : `Cập nhật phương án: ${option.major} – ${option.university}`;
-      return {
-        ...prev,
-        options: nextOptions,
-        activities: pushActivity(prev, 'option', actText),
-      };
-    });
+    const nextOptions = isNew
+      ? [option, ...state.options]
+      : state.options.map((o) => (o.id === option.id ? option : o));
+    const actText = isNew
+      ? `Thêm phương án: ${option.major} – ${option.university}`
+      : `Cập nhật phương án: ${option.major} – ${option.university}`;
+    const nextState: AppState = {
+      ...state,
+      options: nextOptions,
+      activities: pushActivity(state, 'option', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'option_saved', summary: actText });
     setOptionModal({ open: false, option: null });
     notify(isNew ? 'Đã thêm phương án mới.' : 'Đã cập nhật phương án.');
   };
@@ -344,45 +453,42 @@ export default function App() {
     reason: string
   ) => {
     const fromStatus = option.status;
-    setState((prev) => {
-      const nextOptions = prev.options.map((o) => {
-        if (o.id !== option.id) return o;
-        return {
-          ...o,
-          status: toStatus,
-          decidedDate: toStatus === 'decided' ? date : fromStatus === 'decided' ? '' : o.decidedDate,
-          statusHistory: [...(o.statusHistory || []), { date, from: fromStatus, to: toStatus, reason }],
-        };
-      });
+    const nextOptions = state.options.map((o) => {
+      if (o.id !== option.id) return o;
       return {
-        ...prev,
-        options: nextOptions,
-        activities: pushActivity(
-          prev,
-          'status',
-          `Đổi "${option.major}": ${STATUS_META[fromStatus].label} → ${STATUS_META[toStatus].label}`
-        ),
+        ...o,
+        status: toStatus,
+        decidedDate: toStatus === 'decided' ? date : fromStatus === 'decided' ? '' : o.decidedDate,
+        statusHistory: [...(o.statusHistory || []), { date, from: fromStatus, to: toStatus, reason }],
       };
     });
+    const actText = `Đổi "${option.major}": ${STATUS_META[fromStatus].label} → ${STATUS_META[toStatus].label}`;
+    const nextState: AppState = {
+      ...state,
+      options: nextOptions,
+      activities: pushActivity(state, 'status', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'option_status_changed', summary: actText });
     setStatusModalOption(null);
     notify('Đã ghi nhận thay đổi trạng thái.');
   };
 
   const handleToggleMethod = (code: string) => {
     const methodInfo = MOET_ADMISSION_METHODS.find((m) => m.code === code);
-    setState((prev) => {
-      const current = prev.interestedMethodCodes || [];
-      const exists = current.includes(code);
-      const next = exists ? current.filter((c) => c !== code) : [...current, code];
-      const actText = exists
-        ? `Bỏ quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`
-        : `Chọn quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`;
-      return {
-        ...prev,
-        interestedMethodCodes: next,
-        activities: pushActivity(prev, 'method', actText),
-      };
-    });
+    const current = state.interestedMethodCodes || [];
+    const exists = current.includes(code);
+    const next = exists ? current.filter((c) => c !== code) : [...current, code];
+    const actText = exists
+      ? `Bỏ quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`
+      : `Chọn quan tâm phương thức Mã ${code}${methodInfo ? ` (${methodInfo.shortName})` : ''}`;
+    const nextState: AppState = {
+      ...state,
+      interestedMethodCodes: next,
+      activities: pushActivity(state, 'method', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'ptxt_changed', summary: actText });
   };
 
   const handleAddCustomMethod = (label: string) => {
@@ -395,64 +501,102 @@ export default function App() {
       notify('Phương thức này đã có trong danh sách của bạn.');
       return;
     }
-    setState((prev) => ({
-      ...prev,
-      customAdmissionMethods: [...(prev.customAdmissionMethods || []), cleaned],
-      activities: pushActivity(prev, 'method', `Thêm phương thức tự nhập: "${cleaned}"`),
-    }));
+    const actText = `Thêm phương thức tự nhập: "${cleaned}"`;
+    const nextState: AppState = {
+      ...state,
+      customAdmissionMethods: [...(state.customAdmissionMethods || []), cleaned],
+      activities: pushActivity(state, 'method', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'ptxt_changed', summary: actText });
     notify('Đã bổ sung phương thức xét tuyển tự nhập.');
   };
 
   const handleRemoveCustomMethod = (label: string) => {
-    setState((prev) => ({
-      ...prev,
-      customAdmissionMethods: (prev.customAdmissionMethods || []).filter((m) => m !== label),
-      activities: pushActivity(prev, 'method', `Xóa phương thức tự nhập: "${label}"`),
-    }));
+    const actText = `Xóa phương thức tự nhập: "${label}"`;
+    const nextState: AppState = {
+      ...state,
+      customAdmissionMethods: (state.customAdmissionMethods || []).filter((m) => m !== label),
+      activities: pushActivity(state, 'method', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'ptxt_changed', summary: actText });
     notify('Đã xóa phương thức tự nhập.');
   };
 
   const handleSaveTestResult = (result: BehavioralTestResult) => {
-    setState((prev) => ({
-      ...prev,
-      testResults: [result, ...(prev.testResults || [])],
-      activities: pushActivity(
-        prev,
-        'test',
-        `Hoàn thành Test hành vi: ${result.percentage}% (${result.levelLabel})`
-      ),
-    }));
+    const actText = `Hoàn thành Test hành vi: ${result.percentage}% (${result.levelLabel})`;
+    const nextState: AppState = {
+      ...state,
+      testResults: [result, ...(state.testResults || [])],
+      activities: pushActivity(state, 'test', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'behavior_test', summary: actText });
     notify('Đã lưu đáp án Test hành vi. Mời bạn điền Hồ sơ cá nhân.');
   };
 
   const handleUpdateOptionStartDate = (optionId: string, startDate: string) => {
-    setState((prev) => ({
-      ...prev,
-      options: prev.options.map((o) => (o.id === optionId ? { ...o, startDate } : o)),
-    }));
+    const nextState: AppState = {
+      ...state,
+      options: state.options.map((o) => (o.id === optionId ? { ...o, startDate } : o)),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, {
+      type: 'option_saved',
+      summary: 'Cập nhật ngày bắt đầu theo dõi phương án',
+    });
     notify('Đã cập nhật ngày bắt đầu.');
   };
 
   const handleSaveProfile = (profile: StudentProfile) => {
-    setState((prev) => ({
-      ...prev,
+    const actText = 'Cập nhật hồ sơ học sinh';
+    const nextState: AppState = {
+      ...state,
       profile,
-      activities: pushActivity(prev, 'profile', 'Cập nhật hồ sơ học sinh'),
-    }));
+      activities: pushActivity(state, 'profile', actText),
+    };
+    setState(nextState);
+    persistStudentToCloud(nextState, { type: 'profile_saved', summary: actText });
     notify('Đã lưu hồ sơ.');
   };
 
   const handleUpdateAcademicProfile = (academicProfile: AcademicProfile) => {
-    setState((prev) => ({
-      ...prev,
+    const nextState: AppState = {
+      ...state,
       academicProfile,
-    }));
+    };
+    setState(nextState);
+    if (academicSyncTimerRef.current !== null) {
+      window.clearTimeout(academicSyncTimerRef.current);
+    }
+    academicSyncTimerRef.current = window.setTimeout(() => {
+      persistStudentToCloud(nextState, {
+        type: 'profile_saved',
+        summary: 'Tự động lưu cập nhật Hồ sơ năng lực / điểm số',
+      });
+    }, 1200);
   };
 
   const handleApplyAcceptedProposal = (
     studentLinkedAccountId: string,
     req: RecommendationRequest
   ) => {
+    const targetAcc = accountStore.accounts.find((a) => a.id === studentLinkedAccountId);
+    const actText = `Chấp nhận đề xuất điều chỉnh nguyện vọng từ cố vấn ${req.advisorName} (${req.proposedOptions.length} nguyện vọng)`;
+    if (targetAcc) {
+      const nextStudentState: AppState = {
+        ...targetAcc.state,
+        options: req.proposedOptions.map((o) => ({ ...o })),
+        activities: pushActivity(targetAcc.state, 'option', actText),
+      };
+      persistStudentToCloud(
+        nextStudentState,
+        { type: 'proposal_accepted', summary: actText },
+        currentUser,
+        studentLinkedAccountId
+      );
+    }
     setAccountStore((prevStore) => ({
       ...prevStore,
       accounts: prevStore.accounts.map((acc) => {
@@ -462,11 +606,7 @@ export default function App() {
           state: {
             ...acc.state,
             options: req.proposedOptions.map((o) => ({ ...o })),
-            activities: pushActivity(
-              acc.state,
-              'option',
-              `Chấp nhận đề xuất điều chỉnh nguyện vọng từ cố vấn ${req.advisorName} (${req.proposedOptions.length} nguyện vọng)`
-            ),
+            activities: pushActivity(acc.state, 'option', actText),
           },
         };
       }),
@@ -481,7 +621,8 @@ export default function App() {
   const handleAuthenticated = (
     user: AuthUser,
     nextData: NetworkDataSnapshot,
-    isNew: boolean
+    isNew: boolean,
+    remoteAppState?: AppState | null
   ) => {
     setNetworkData(nextData);
     setCurrentUserId(user.id);
@@ -490,9 +631,19 @@ export default function App() {
     if (user.role === 'student') {
       const stu = nextData.studentProfiles.find((s) => s.userId === user.id);
       if (stu) {
+        const normalizedRemote = remoteAppState ? normalizeAppState(remoteAppState) : null;
         setAccountStore((prev) => {
           const exists = prev.accounts.some((a) => a.id === stu.linkedAccountId);
-          if (exists) return { ...prev, activeAccountId: stu.linkedAccountId };
+          if (exists) {
+            return {
+              activeAccountId: stu.linkedAccountId,
+              accounts: normalizedRemote
+                ? prev.accounts.map((a) =>
+                    a.id === stu.linkedAccountId ? { ...a, state: normalizedRemote } : a
+                  )
+                : prev.accounts,
+            };
+          }
           return {
             activeAccountId: stu.linkedAccountId,
             accounts: [
@@ -500,12 +651,14 @@ export default function App() {
               {
                 id: stu.linkedAccountId,
                 createdAt: todayISO(),
-                state: createEmptyAccountState({
-                  fullName: stu.fullName,
-                  studentCode: `HS-${stu.linkedAccountId.slice(-3).toUpperCase()}`,
-                  grade: stu.grade,
-                  school: stu.school,
-                }),
+                state:
+                  normalizedRemote ||
+                  createEmptyAccountState({
+                    fullName: stu.fullName,
+                    studentCode: `HS-${stu.linkedAccountId.slice(-3).toUpperCase()}`,
+                    grade: stu.grade,
+                    school: stu.school,
+                  }),
               },
             ],
           };
@@ -1083,15 +1236,14 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onApplyRecommendedMethods={(codes) => {
-                setState((prev) => ({
-                  ...prev,
+                const actText = `Áp dụng phương án xét tuyển đề xuất năm 2027 (${codes.length} phương thức)`;
+                const nextState: AppState = {
+                  ...state,
                   interestedMethodCodes: codes,
-                  activities: pushActivity(
-                    prev,
-                    'method',
-                    `Áp dụng phương án xét tuyển đề xuất năm 2027 (${codes.length} phương thức)`
-                  ),
-                }));
+                  activities: pushActivity(state, 'method', actText),
+                };
+                setState(nextState);
+                persistStudentToCloud(nextState, { type: 'ptxt_changed', summary: actText });
               }}
               onAddCustomMethod={handleAddCustomMethod}
               onRemoveCustomMethod={handleRemoveCustomMethod}
@@ -1186,14 +1338,17 @@ export default function App() {
                   academicProfile={state.academicProfile}
                   onUpdateAcademicProfile={handleUpdateAcademicProfile}
                   onCompleteProfile={() => {
-                    setState((prev) => ({
-                      ...prev,
-                      activities: pushActivity(
-                        prev,
-                        'profile',
-                        'Hoàn thành cập nhật Hồ sơ năng lực, chứng chỉ & định hướng'
-                      ),
-                    }));
+                    const actText = 'Hoàn thành cập nhật Hồ sơ năng lực, chứng chỉ & định hướng';
+                    const nextState: AppState = {
+                      ...state,
+                      activities: pushActivity(state, 'profile', actText),
+                    };
+                    setState(nextState);
+                    if (academicSyncTimerRef.current !== null) {
+                      window.clearTimeout(academicSyncTimerRef.current);
+                      academicSyncTimerRef.current = null;
+                    }
+                    persistStudentToCloud(nextState, { type: 'profile_saved', summary: actText });
                     notify('Đã lưu Hồ sơ. Chuyển sang bước Phương thức & Nhật ký.');
                     switchPage('methods');
                   }}
@@ -1224,11 +1379,17 @@ export default function App() {
                       subMessage: 'Biểu đồ theo dõi sẽ được cập nhật lại.',
                       confirmLabel: 'Xóa',
                       onConfirm: () => {
-                        setState((prev) => ({
-                          ...prev,
-                          journals: prev.journals.filter((j) => j.id !== entry.id),
-                          activities: pushActivity(prev, 'journal', `Xóa nhật ký: "${entry.title}"`),
-                        }));
+                        const actText = `Xóa nhật ký: "${entry.title}"`;
+                        const nextState: AppState = {
+                          ...state,
+                          journals: state.journals.filter((j) => j.id !== entry.id),
+                          activities: pushActivity(state, 'journal', actText),
+                        };
+                        setState(nextState);
+                        persistStudentToCloud(nextState, {
+                          type: 'journal_deleted',
+                          summary: actText,
+                        });
                         setConfirmState(null);
                         notify('Đã xóa nhật ký.');
                       },
@@ -1271,7 +1432,14 @@ export default function App() {
                     setAuthModalOpen(true);
                   }}
                   onSaveProfile={handleSaveProfile}
-                  onImportState={(imported) => setState(normalizeAppState(imported))}
+                  onImportState={(imported) => {
+                    const nextState = normalizeAppState(imported);
+                    setState(nextState);
+                    persistStudentToCloud(nextState, {
+                      type: 'profile_saved',
+                      summary: 'Nhập sao lưu dữ liệu hồ sơ JSON',
+                    });
+                  }}
                   onRequestResetSample={() =>
                     setConfirmState({
                       title: 'Khôi phục dữ liệu mẫu',
@@ -1279,7 +1447,9 @@ export default function App() {
                       confirmLabel: 'Khôi phục',
                       danger: false,
                       onConfirm: () => {
-                        setState(createDefaultData());
+                        const nextState = createDefaultData();
+                        setState(nextState);
+                        persistStudentToCloud(nextState);
                         setConfirmState(null);
                         notify('Đã khôi phục dữ liệu mẫu.');
                       },
@@ -1292,13 +1462,15 @@ export default function App() {
                       subMessage: 'Hãy xuất sao lưu JSON trước nếu cần giữ lại.',
                       confirmLabel: 'Xóa toàn bộ',
                       onConfirm: () => {
-                        setState((prev) => ({
+                        const nextState: AppState = {
                           ...createEmptyAccountState({
-                            ...prev.profile,
+                            ...state.profile,
                             journeyStartDate: todayISO(),
                           }),
                           activities: [],
-                        }));
+                        };
+                        setState(nextState);
+                        persistStudentToCloud(nextState);
                         setConfirmState(null);
                         notify('Đã làm mới toàn bộ dữ liệu.');
                       },

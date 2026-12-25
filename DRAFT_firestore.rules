@@ -1,0 +1,1355 @@
+rules_version = '2';
+// =========================================================================
+// DRAFT FIRESTORE SECURITY RULES — AN TÂM TUYỂN SINH (SMART UNICHOICE)
+// TRẠNG THÁI: BẢN NHÁP THIẾT KẾ (CHƯA CHẠY ESLINT / EMULATOR, CHƯA PUBLISH)
+// ĐỒNG BỘ VỚI: firebase-blueprint.json & security_spec.md
+// =========================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------------
+    // 0. GLOBAL SAFETY NET — Mặc định từ chối mọi thao tác
+    // ---------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // 1. PRIMITIVES, ALLOWLISTS & IDENTITY HELPERS
+    // ---------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(v, minL, maxL) {
+      return v is string && v.size() >= minL && v.size() <= maxL;
+    }
+
+    function isOptStr(m, k, maxL) {
+      return !(k in m) || (m[k] is string && m[k].size() <= maxL);
+    }
+
+    function isOptId(m, k) {
+      return !(k in m) || m[k] == '' || isValidId(m[k]);
+    }
+
+    function isNumRange(v, minV, maxV) {
+      return v is number && v >= minV && v <= maxV;
+    }
+
+    function isIntRange(v, minV, maxV) {
+      return v is int && v >= minV && v <= maxV;
+    }
+
+    function isNullOrNumRange(v, minV, maxV) {
+      return v == null || isNumRange(v, minV, maxV);
+    }
+
+    function isIsoDate(v) {
+      return v is string && v.size() == 10 && v.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOptIsoDate(v) {
+      return v == '' || isIsoDate(v);
+    }
+
+    // Firestore CEL không có vòng lặp cho mảng tự do -> kiểm tra giới hạn size + kiểu phần tử đầu (tối đa 3 phần tử)
+    function isBoundedStrList(v, maxLen, maxItemLen) {
+      return v is list
+        && v.size() <= maxLen
+        && (v.size() < 1 || isStr(v[0], 0, maxItemLen))
+        && (v.size() < 2 || isStr(v[1], 0, maxItemLen))
+        && (v.size() < 3 || isStr(v[2], 0, maxItemLen));
+    }
+
+    // Allowlists kiểm tra 100% phần tử bằng .hasOnly()
+    function allowedMajorGroups() {
+      return [
+        'Sư phạm',
+        'Ngôn ngữ học ứng dụng',
+        'Truyền thông đa phương tiện',
+        'Kinh tế quốc tế',
+        'Logistics và Quản lý chuỗi cung ứng',
+        'Công nghệ thông tin & Khoa học dữ liệu'
+      ];
+    }
+
+    function allowedMethodCodes() {
+      return ['100', '200', '301', '303', '401', '402', '405', '406', '408', '409', '410', '411', '415', '500', 'custom'];
+    }
+
+    function allowedCombos() {
+      return [
+        'A00', 'A01', 'A02', 'B00', 'C00', 'C01', 'C03', 'C04',
+        'D01', 'D07', 'D08', 'D14', 'D15', 'D66', 'D78', 'X01', 'X06', 'KHÁC'
+      ];
+    }
+
+    function allowedSubjects() {
+      return [
+        'Toán', 'Ngữ văn', 'Tiếng Anh', 'Vật lí', 'Hóa học', 'Sinh học',
+        'Lịch sử', 'Địa lí', 'Tin học', 'GDKT&PL', 'Công nghệ', 'Ngoại ngữ khác'
+      ];
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    function adminPath(uid) {
+      return /databases/$(database)/documents/admins/$(uid);
+    }
+    function scopePath(uid) {
+      return /databases/$(database)/documents/coordinatorScopes/$(uid);
+    }
+    function studentProfilePath(uid) {
+      return /databases/$(database)/documents/studentProfiles/$(uid);
+    }
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/consultationGroups/$(groupId);
+    }
+    function assignPath(advId, stuId) {
+      return /databases/$(database)/documents/advisorAssignments/$(advId + '_' + stuId);
+    }
+    function grantPath(stuId, admId) {
+      return /databases/$(database)/documents/privateAccessGrants/$(stuId + '_' + admId);
+    }
+
+    function hasMyUser() {
+      return isVerified() && exists(userPath(request.auth.uid));
+    }
+
+    function myUser() {
+      return get(userPath(request.auth.uid)).data;
+    }
+
+    function isActive() {
+      return hasMyUser() && myUser().status == 'active';
+    }
+
+    // ADMIN: Fail-closed — yêu cầu nhất quán cả /users/{uid} VÀ /admins/{uid}
+    function isAdmin() {
+      return isActive()
+        && myUser().role == 'admin'
+        && exists(adminPath(request.auth.uid))
+        && get(adminPath(request.auth.uid)).data.active == true;
+    }
+
+    // COORDINATOR: Yêu cầu có /coordinatorScopes/{uid} hợp lệ & active
+    function isCoordinator() {
+      return isActive()
+        && myUser().role == 'coordinator'
+        && exists(scopePath(request.auth.uid))
+        && get(scopePath(request.auth.uid)).data.active == true;
+    }
+
+    function isAdvisor() {
+      return isActive() && myUser().role == 'advisor';
+    }
+
+    function isStudent() {
+      return isActive() && myUser().role == 'student';
+    }
+
+    function isAssignedAdvisor(stuUid) {
+      return isAdvisor() && isValidId(stuUid) && exists(assignPath(request.auth.uid, stuUid));
+    }
+
+    // Scope check tường minh theo scopeMode — KHÔNG dùng OR mơ hồ giữa trường và khu vực
+    function inCoordScope(schoolId, regionCode) {
+      return isCoordinator() && (
+        (get(scopePath(request.auth.uid)).data.scopeMode == 'single_school'
+          && schoolId == get(scopePath(request.auth.uid)).data.primarySchoolId
+          && regionCode == get(scopePath(request.auth.uid)).data.regionCode)
+        ||
+        (get(scopePath(request.auth.uid)).data.scopeMode == 'multi_school'
+          && schoolId in get(scopePath(request.auth.uid)).data.schoolIds
+          && regionCode == get(scopePath(request.auth.uid)).data.regionCode)
+        ||
+        (get(scopePath(request.auth.uid)).data.scopeMode == 'region'
+          && regionCode == get(scopePath(request.auth.uid)).data.regionCode)
+      );
+    }
+
+    // BREAK-GLASS: Admin đọc dữ liệu riêng tư CHỈ KHI có grant server cấp còn hạn & chưa thu hồi
+    function hasValidPrivateGrant(stuUid) {
+      return isAdmin()
+        && isValidId(stuUid)
+        && exists(grantPath(stuUid, request.auth.uid))
+        && get(grantPath(stuUid, request.auth.uid)).data.revoked == false
+        && get(grantPath(stuUid, request.auth.uid)).data.studentUid == stuUid
+        && get(grantPath(stuUid, request.auth.uid)).data.adminUid == request.auth.uid
+        && get(grantPath(stuUid, request.auth.uid)).data.expiresAt > request.time;
+    }
+
+    // ---------------------------------------------------------------------
+    // 2. VALIDATION BLUEPRINTS (gọi trên cả create & update; không dùng existing())
+    // ---------------------------------------------------------------------
+    function isValidUser(d, uid) {
+      return d.uid == uid
+        && d.keys().hasAll([
+          'uid', 'email', 'fullName', 'role', 'status',
+          'schoolId', 'schoolName', 'province', 'regionCode', 'regionName',
+          'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'uid', 'email', 'fullName', 'role', 'status',
+          'schoolId', 'schoolName', 'province', 'regionCode', 'regionName',
+          'createdAt', 'lastLoginAt', 'updatedAt'
+        ])
+        && isStr(d.email, 5, 254)
+        && isStr(d.fullName, 2, 120)
+        && d.role in ['student', 'advisor', 'coordinator', 'admin']
+        && d.status in ['active', 'suspended']
+        && isValidId(d.schoolId)
+        && isStr(d.schoolName, 2, 160)
+        && isStr(d.province, 2, 80)
+        && isValidId(d.regionCode)
+        && isStr(d.regionName, 2, 120)
+        && d.createdAt is timestamp
+        && (!('lastLoginAt' in d) || d.lastLoginAt is timestamp)
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidHandbookFavorite(d, uid, entryId) {
+      return d.keys().hasAll(['userId', 'entryId', 'savedAt'])
+        && d.keys().hasOnly(['userId', 'entryId', 'savedAt'])
+        && d.userId == uid
+        && d.entryId == entryId
+        && d.savedAt is timestamp;
+    }
+
+    function isValidNotification(d, targetUid) {
+      return d.keys().hasAll(['userId', 'senderId', 'senderRole', 'type', 'title', 'message', 'read', 'createdAt'])
+        && d.keys().hasOnly(['userId', 'senderId', 'senderRole', 'type', 'title', 'message', 'read', 'createdAt'])
+        && d.userId == targetUid
+        && isValidId(d.senderId)
+        && d.senderRole in ['student', 'advisor', 'coordinator', 'admin', 'system']
+        && d.type in ['proposal', 'proposal_response', 'question', 'answer', 'handbook', 'assignment', 'group', 'announcement', 'security']
+        && isStr(d.title, 1, 120)
+        && isStr(d.message, 1, 600)
+        && d.read is bool
+        && d.createdAt is timestamp;
+    }
+
+    function isValidMigrationMeta(d, uid) {
+      return d.keys().hasAll([
+          'userId', 'schemaVersion', 'importedOptionsCount',
+          'importedJournalsCount', 'importedTestsCount',
+          'importedAiMessagesCount', 'migratedAt'
+        ])
+        && d.keys().hasOnly([
+          'userId', 'schemaVersion', 'importedOptionsCount',
+          'importedJournalsCount', 'importedTestsCount',
+          'importedAiMessagesCount', 'migratedAt'
+        ])
+        && d.userId == uid
+        && isStr(d.schemaVersion, 1, 32)
+        && isIntRange(d.importedOptionsCount, 0, 200)
+        && isIntRange(d.importedJournalsCount, 0, 500)
+        && isIntRange(d.importedTestsCount, 0, 100)
+        && isIntRange(d.importedAiMessagesCount, 0, 200)
+        && d.migratedAt is timestamp;
+    }
+
+    function isValidAdvisorProfile(d, uid) {
+      return d.keys().hasAll([
+          'userId', 'fullName', 'schoolId', 'highSchool', 'province',
+          'regionCode', 'regionName', 'university', 'major',
+          'graduationYear', 'bio', 'majorGroups', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'userId', 'fullName', 'schoolId', 'highSchool', 'province',
+          'regionCode', 'regionName', 'university', 'major',
+          'graduationYear', 'bio', 'majorGroups', 'updatedAt'
+        ])
+        && d.userId == uid
+        && isStr(d.fullName, 2, 120)
+        && isValidId(d.schoolId)
+        && isStr(d.highSchool, 2, 160)
+        && isStr(d.province, 2, 80)
+        && isValidId(d.regionCode)
+        && isStr(d.regionName, 2, 120)
+        && isStr(d.university, 2, 160)
+        && isStr(d.major, 2, 160)
+        && isStr(d.graduationYear, 1, 60)
+        && isStr(d.bio, 0, 1000)
+        && d.majorGroups is list && d.majorGroups.size() <= 6
+        && d.majorGroups.hasOnly(allowedMajorGroups())
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(d, uid) {
+      return d.keys().hasAll([
+          'userId', 'fullName', 'studentCode', 'schoolId', 'schoolName',
+          'province', 'regionCode', 'regionName', 'grade',
+          'interestedMajorGroups', 'anonymizeInReport', 'journeyStartDate', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'userId', 'fullName', 'studentCode', 'schoolId', 'schoolName',
+          'province', 'regionCode', 'regionName', 'grade',
+          'interestedMajorGroups', 'anonymizeInReport', 'journeyStartDate', 'updatedAt'
+        ])
+        && d.userId == uid
+        && isStr(d.fullName, 2, 120)
+        && isStr(d.studentCode, 1, 40) && d.studentCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(d.schoolId)
+        && isStr(d.schoolName, 2, 160)
+        && isStr(d.province, 2, 80)
+        && isValidId(d.regionCode)
+        && isStr(d.regionName, 2, 120)
+        && d.grade in ['Lớp 10', 'Lớp 11', 'Lớp 12']
+        && d.interestedMajorGroups is list && d.interestedMajorGroups.size() <= 6
+        && d.interestedMajorGroups.hasOnly(allowedMajorGroups())
+        && d.anonymizeInReport is bool
+        && isIsoDate(d.journeyStartDate)
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidSubjectScores(s) {
+      return s is map
+        && s.keys().hasAll(['toan', 'van', 'anh', 'ly', 'hoa', 'sinh', 'su', 'dia', 'tin'])
+        && s.keys().hasOnly(['toan', 'van', 'anh', 'ly', 'hoa', 'sinh', 'su', 'dia', 'tin'])
+        && isNumRange(s.toan, 0, 10) && isNumRange(s.van, 0, 10) && isNumRange(s.anh, 0, 10)
+        && isNumRange(s.ly, 0, 10) && isNumRange(s.hoa, 0, 10) && isNumRange(s.sinh, 0, 10)
+        && isNumRange(s.su, 0, 10) && isNumRange(s.dia, 0, 10) && isNumRange(s.tin, 0, 10);
+    }
+
+    function isValidAcademicProfile(ap) {
+      return ap is map
+        && ap.keys().hasAll([
+          'scores', 'desiredCombos', 'strengths', 'customStrength',
+          'gpaByGrade', 'mockExams', 'competencyScores', 'certificates',
+          'favoriteSubjects', 'customFavoriteSubject', 'hobbies',
+          'careerFields', 'customCareerField'
+        ])
+        && ap.keys().hasOnly([
+          'scores', 'desiredCombos', 'strengths', 'customStrength',
+          'gpaByGrade', 'mockExams', 'competencyScores', 'certificates',
+          'favoriteSubjects', 'customFavoriteSubject', 'hobbies',
+          'careerFields', 'customCareerField'
+        ])
+        && isValidSubjectScores(ap.scores)
+        && ap.desiredCombos is list && ap.desiredCombos.size() <= 12 && ap.desiredCombos.hasOnly(allowedCombos())
+        && isBoundedStrList(ap.strengths, 15, 80)
+        && isStr(ap.customStrength, 0, 200)
+        && ap.gpaByGrade is map
+        && ap.gpaByGrade.keys().hasAll(['grade10', 'grade11', 'grade12'])
+        && ap.gpaByGrade.keys().hasOnly(['grade10', 'grade11', 'grade12'])
+        && isNullOrNumRange(ap.gpaByGrade.grade10, 0, 10)
+        && isNullOrNumRange(ap.gpaByGrade.grade11, 0, 10)
+        && isNullOrNumRange(ap.gpaByGrade.grade12, 0, 10)
+        && ap.mockExams is map
+        && ap.mockExams.keys().hasAll(['attempt1', 'attempt2', 'attempt3', 'attempt4', 'blockNote'])
+        && ap.mockExams.keys().hasOnly(['attempt1', 'attempt2', 'attempt3', 'attempt4', 'blockNote'])
+        && isNullOrNumRange(ap.mockExams.attempt1, 0, 30)
+        && isNullOrNumRange(ap.mockExams.attempt2, 0, 30)
+        && isNullOrNumRange(ap.mockExams.attempt3, 0, 30)
+        && isNullOrNumRange(ap.mockExams.attempt4, 0, 30)
+        && isStr(ap.mockExams.blockNote, 0, 200)
+        && ap.competencyScores is map
+        && ap.competencyScores.keys().hasAll(['hsa', 'tsa'])
+        && ap.competencyScores.keys().hasOnly(['hsa', 'tsa'])
+        && isNullOrNumRange(ap.competencyScores.hsa, 0, 150)
+        && isNullOrNumRange(ap.competencyScores.tsa, 0, 100)
+        && ap.certificates is map
+        && ap.certificates.keys().hasAll(['ielts', 'otherLanguages', 'sat', 'awards'])
+        && ap.certificates.keys().hasOnly(['ielts', 'otherLanguages', 'sat', 'awards'])
+        && isStr(ap.certificates.ielts, 0, 40)
+        && isStr(ap.certificates.otherLanguages, 0, 120)
+        && isStr(ap.certificates.sat, 0, 40)
+        && isStr(ap.certificates.awards, 0, 400)
+        && ap.favoriteSubjects is list && ap.favoriteSubjects.size() <= 12 && ap.favoriteSubjects.hasOnly(allowedSubjects())
+        && isStr(ap.customFavoriteSubject, 0, 120)
+        && isStr(ap.hobbies, 0, 300)
+        && isBoundedStrList(ap.careerFields, 15, 120)
+        && isStr(ap.customCareerField, 0, 160);
+    }
+
+    function isValidCriteriaWeights(w) {
+      return w is map
+        && w.keys().hasAll(['interest', 'fit', 'finance', 'location', 'quality', 'career', 'competition', 'custom'])
+        && w.keys().hasOnly(['interest', 'fit', 'finance', 'location', 'quality', 'career', 'competition', 'custom'])
+        && isNumRange(w.interest, 1, 5) && isNumRange(w.fit, 1, 5)
+        && isNumRange(w.finance, 1, 5) && isNumRange(w.location, 1, 5)
+        && isNumRange(w.quality, 1, 5) && isNumRange(w.career, 1, 5)
+        && isNumRange(w.competition, 1, 5) && isNumRange(w.custom, 1, 5);
+    }
+
+    function isValidCriteriaConfig(cc) {
+      return cc is map
+        && cc.keys().hasAll(['customLabel', 'weights'])
+        && cc.keys().hasOnly(['customLabel', 'weights'])
+        && isStr(cc.customLabel, 0, 80)
+        && isValidCriteriaWeights(cc.weights);
+    }
+
+    function isValidScoreCommitment(sc) {
+      return sc is map
+        && sc.keys().hasAll(['acceptedMethodCodes', 'acceptedAt', 'signed', 'targets'])
+        && sc.keys().hasOnly(['acceptedMethodCodes', 'acceptedAt', 'signed', 'targets'])
+        && sc.acceptedMethodCodes is list
+        && sc.acceptedMethodCodes.size() <= 10
+        && sc.acceptedMethodCodes.hasOnly(allowedMethodCodes())
+        && isStr(sc.acceptedAt, 0, 40)
+        && sc.signed is bool
+        && sc.targets is map
+        && sc.targets.keys().hasAll(['gpa12Target', 'thptTarget', 'hsaTarget', 'tsaTarget', 'certTarget', 'disciplineNote'])
+        && sc.targets.keys().hasOnly(['gpa12Target', 'thptTarget', 'hsaTarget', 'tsaTarget', 'certTarget', 'disciplineNote'])
+        && isStr(sc.targets.gpa12Target, 0, 40)
+        && isStr(sc.targets.thptTarget, 0, 40)
+        && isStr(sc.targets.hsaTarget, 0, 40)
+        && isStr(sc.targets.tsaTarget, 0, 40)
+        && isStr(sc.targets.certTarget, 0, 80)
+        && isStr(sc.targets.disciplineNote, 0, 500);
+    }
+
+    function isValidWorkspace(d, uid) {
+      return d.userId == uid
+        && d.keys().hasAll([
+          'userId', 'academicProfile', 'interestedMethodCodes',
+          'customAdmissionMethods', 'criteriaConfig', 'selectedCompareIds', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'userId', 'academicProfile', 'interestedMethodCodes',
+          'customAdmissionMethods', 'criteriaConfig', 'selectedCompareIds',
+          'scoreCommitment', 'updatedAt'
+        ])
+        && isValidAcademicProfile(d.academicProfile)
+        && d.interestedMethodCodes is list
+        && d.interestedMethodCodes.size() <= 15
+        && d.interestedMethodCodes.hasOnly(allowedMethodCodes())
+        && isBoundedStrList(d.customAdmissionMethods, 10, 120)
+        && isValidCriteriaConfig(d.criteriaConfig)
+        && isBoundedStrList(d.selectedCompareIds, 6, 128)
+        && (!('scoreCommitment' in d) || isValidScoreCommitment(d.scoreCommitment))
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistoryItem(item) {
+      return item is map
+        && item.keys().hasAll(['date', 'from', 'to', 'reason'])
+        && item.keys().hasOnly(['date', 'from', 'to', 'reason'])
+        && isIsoDate(item.date)
+        && item.from in ['', 'considering', 'priority', 'eliminated', 'decided']
+        && item.to in ['considering', 'priority', 'eliminated', 'decided']
+        && isStr(item.reason, 0, 400);
+    }
+
+    function isValidOption(d, uid) {
+      return d.ownerId == uid
+        && d.keys().hasAll([
+          'ownerId', 'university', 'major', 'method', 'combo', 'benchmarkScore',
+          'strengthTags', 'reason', 'pros', 'cons', 'interest', 'fit', 'status',
+          'startDate', 'decidedDate', 'scores', 'compareNote', 'statusHistory', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'ownerId', 'university', 'major', 'method', 'combo', 'benchmarkScore',
+          'strengthTags', 'reason', 'pros', 'cons', 'interest', 'fit', 'status',
+          'startDate', 'decidedDate', 'scores', 'compareNote', 'estimatedTuition',
+          'statusHistory', 'updatedAt'
+        ])
+        && isStr(d.university, 1, 200)
+        && isStr(d.major, 1, 200)
+        && isStr(d.method, 1, 200)
+        && isStr(d.combo, 0, 40)
+        && isNumRange(d.benchmarkScore, 0, 1500)
+        && isBoundedStrList(d.strengthTags, 12, 80)
+        && isStr(d.reason, 0, 1000)
+        && isStr(d.pros, 0, 1000)
+        && isStr(d.cons, 0, 1000)
+        && isNumRange(d.interest, 1, 5)
+        && isNumRange(d.fit, 1, 5)
+        && d.status in ['considering', 'priority', 'eliminated', 'decided']
+        && isIsoDate(d.startDate)
+        && isOptIsoDate(d.decidedDate)
+        && isValidCriteriaWeights(d.scores)
+        && isStr(d.compareNote, 0, 1000)
+        && isOptStr(d, 'estimatedTuition', 160)
+        && d.statusHistory is list && d.statusHistory.size() <= 25
+        && (d.statusHistory.size() < 1 || isValidStatusHistoryItem(d.statusHistory[0]))
+        && (d.statusHistory.size() < 2 || isValidStatusHistoryItem(d.statusHistory[1]))
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidTestAnswers(a) {
+      return a is map
+        && a.keys().hasAll(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'])
+        && a.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'])
+        && isIntRange(a.q1, 0, 5) && isIntRange(a.q2, 0, 5)
+        && isIntRange(a.q3, 0, 5) && isIntRange(a.q4, 0, 5)
+        && isIntRange(a.q5, 0, 5) && isIntRange(a.q6, 0, 5)
+        && isIntRange(a.q7, 0, 5) && isIntRange(a.q8, 0, 5)
+        && isIntRange(a.q9, 0, 5) && isIntRange(a.q10, 0, 5);
+    }
+
+    function isValidTestResult(d, uid) {
+      return d.ownerId == uid
+        && d.keys().hasAll([
+          'ownerId', 'date', 'answers', 'rawScore', 'maxScore', 'percentage',
+          'level', 'levelLabel', 'dimensions', 'summary', 'recommendations', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'ownerId', 'date', 'answers', 'rawScore', 'maxScore', 'percentage',
+          'level', 'levelLabel', 'dimensions', 'summary', 'recommendations', 'createdAt'
+        ])
+        && isIsoDate(d.date)
+        && isValidTestAnswers(d.answers)
+        && isNumRange(d.rawScore, 0, 100)
+        && isNumRange(d.maxScore, 1, 100)
+        && isNumRange(d.percentage, 0, 100)
+        && d.level in ['low', 'mild', 'moderate', 'high']
+        && isStr(d.levelLabel, 1, 80)
+        && d.dimensions is map
+        && d.dimensions.keys().hasAll(['infoLoad', 'paralysis', 'regret', 'stress'])
+        && d.dimensions.keys().hasOnly(['infoLoad', 'paralysis', 'regret', 'stress'])
+        && isNumRange(d.dimensions.infoLoad, 0, 100)
+        && isNumRange(d.dimensions.paralysis, 0, 100)
+        && isNumRange(d.dimensions.regret, 0, 100)
+        && isNumRange(d.dimensions.stress, 0, 100)
+        && isStr(d.summary, 0, 1000)
+        && isBoundedStrList(d.recommendations, 10, 300)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidPersonalActivity(d, uid) {
+      return d.ownerId == uid
+        && d.keys().hasAll(['ownerId', 'time', 'type', 'text', 'createdAt'])
+        && d.keys().hasOnly(['ownerId', 'time', 'type', 'text', 'createdAt'])
+        && isStr(d.time, 1, 40)
+        && d.type in ['journal', 'option', 'status', 'profile', 'method', 'test']
+        && isStr(d.text, 1, 400)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidJournal(d, uid) {
+      return d.ownerId == uid
+        && d.keys().hasAll([
+          'ownerId', 'date', 'title', 'optionName', 'method', 'interestReason',
+          'hesitationFactors', 'decisionReason', 'changeFactors', 'confidence',
+          'confusion', 'durationMinutes', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'ownerId', 'date', 'title', 'optionName', 'method', 'interestReason',
+          'hesitationFactors', 'decisionReason', 'changeFactors', 'confidence',
+          'confusion', 'durationMinutes', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isIsoDate(d.date)
+        && isStr(d.title, 1, 200)
+        && isStr(d.optionName, 0, 200)
+        && isStr(d.method, 0, 160)
+        && isStr(d.interestReason, 0, 1500)
+        && isStr(d.hesitationFactors, 0, 1500)
+        && isStr(d.decisionReason, 0, 1500)
+        && isStr(d.changeFactors, 0, 1500)
+        && isNumRange(d.confidence, 0, 10)
+        && isNumRange(d.confusion, 0, 10)
+        && isNumRange(d.durationMinutes, 0, 600)
+        && isStr(d.notes, 0, 4000)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidAiMessage(d, uid) {
+      return d.ownerId == uid
+        && d.keys().hasAll(['ownerId', 'role', 'text', 'createdAt'])
+        && d.keys().hasOnly(['ownerId', 'role', 'text', 'createdAt'])
+        && d.role in ['user', 'assistant']
+        && isStr(d.text, 1, 6000)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidConsultationGroup(d) {
+      return d.keys().hasAll([
+          'name', 'majorGroup', 'description', 'schoolId', 'schoolName',
+          'province', 'regionCode', 'regionName', 'targetStudentsMin',
+          'targetStudentsMax', 'targetAdvisorsMin', 'targetAdvisorsMax',
+          'status', 'faqs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'name', 'majorGroup', 'description', 'schoolId', 'schoolName',
+          'province', 'regionCode', 'regionName', 'targetStudentsMin',
+          'targetStudentsMax', 'targetAdvisorsMin', 'targetAdvisorsMax',
+          'status', 'faqs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isStr(d.name, 2, 160)
+        && d.majorGroup in allowedMajorGroups()
+        && isStr(d.description, 0, 1500)
+        && isValidId(d.schoolId)
+        && isStr(d.schoolName, 2, 160)
+        && isStr(d.province, 2, 80)
+        && isValidId(d.regionCode)
+        && isStr(d.regionName, 2, 120)
+        && isIntRange(d.targetStudentsMin, 0, 500)
+        && isIntRange(d.targetStudentsMax, d.targetStudentsMin, 500)
+        && isIntRange(d.targetAdvisorsMin, 0, 100)
+        && isIntRange(d.targetAdvisorsMax, d.targetAdvisorsMin, 100)
+        && d.status in ['open', 'closed']
+        && isBoundedStrList(d.faqs, 20, 400)
+        && isValidId(d.createdBy)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(d, groupId, uid) {
+      return d.keys().hasAll(['userId', 'groupId', 'roleInGroup', 'joinedAt'])
+        && d.keys().hasOnly(['userId', 'groupId', 'roleInGroup', 'joinedAt'])
+        && d.userId == uid
+        && d.groupId == groupId
+        && d.roleInGroup in ['student', 'advisor']
+        && d.joinedAt is timestamp;
+    }
+
+    function isValidQuestion(d) {
+      return d.keys().hasAll([
+          'studentId', 'studentName', 'schoolId', 'regionCode',
+          'groupId', 'majorGroup', 'title', 'content', 'status', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'studentId', 'assignedAdvisorId', 'studentName', 'schoolId', 'regionCode',
+          'groupId', 'majorGroup', 'title', 'content', 'status',
+          'answer', 'answeredBy', 'answeredByName', 'answeredAt', 'createdAt'
+        ])
+        && isValidId(d.studentId)
+        && isOptId(d, 'assignedAdvisorId')
+        && isStr(d.studentName, 2, 120)
+        && isValidId(d.schoolId)
+        && isValidId(d.regionCode)
+        && isValidId(d.groupId)
+        && d.majorGroup in allowedMajorGroups()
+        && isStr(d.title, 3, 200)
+        && isStr(d.content, 5, 3000)
+        && d.status in ['open', 'answered']
+        && isOptStr(d, 'answer', 4000)
+        && isOptId(d, 'answeredBy')
+        && isOptStr(d, 'answeredByName', 120)
+        && (!('answeredAt' in d) || d.answeredAt is timestamp)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidHandbookEntry(d) {
+      return d.keys().hasAll([
+          'question', 'answer', 'authorId', 'authorName', 'authorRoleLabel',
+          'university', 'major', 'cohortOrYear', 'majorGroup', 'topic',
+          'schoolId', 'regionCode', 'status', 'isIllustrativeSample', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'question', 'answer', 'authorId', 'authorName', 'authorRoleLabel',
+          'university', 'major', 'cohortOrYear', 'majorGroup', 'topic',
+          'schoolId', 'regionCode', 'imageUrl', 'status', 'reviewNote',
+          'isIllustrativeSample', 'createdAt', 'publishedAt'
+        ])
+        && isStr(d.question, 5, 300)
+        && isStr(d.answer, 10, 5000)
+        && isValidId(d.authorId)
+        && isStr(d.authorName, 2, 120)
+        && isStr(d.authorRoleLabel, 2, 80)
+        && isStr(d.university, 2, 160)
+        && isStr(d.major, 2, 160)
+        && isStr(d.cohortOrYear, 0, 60)
+        && d.majorGroup in allowedMajorGroups()
+        && isStr(d.topic, 2, 160)
+        && isValidId(d.schoolId)
+        && isValidId(d.regionCode)
+        && (!('imageUrl' in d) || (d.imageUrl is string && d.imageUrl.size() <= 500 && d.imageUrl.matches('^https://.*')))
+        && d.status in ['pending', 'published', 'rejected']
+        && isOptStr(d, 'reviewNote', 600)
+        && d.isIllustrativeSample is bool
+        && d.createdAt is timestamp
+        && (!('publishedAt' in d) || d.publishedAt is timestamp);
+    }
+
+    function isValidRecommendationRequest(d) {
+      return d.keys().hasAll([
+          'studentId', 'studentName', 'advisorId', 'advisorName',
+          'schoolId', 'regionCode', 'beforeOptions', 'proposedOptions',
+          'changes', 'reason', 'advisorNote', 'status', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'studentId', 'studentName', 'advisorId', 'advisorName',
+          'schoolId', 'regionCode', 'groupId', 'beforeOptions', 'proposedOptions',
+          'changes', 'reason', 'advisorNote', 'status',
+          'studentResponseNote', 'createdAt', 'respondedAt'
+        ])
+        && isValidId(d.studentId)
+        && isStr(d.studentName, 2, 120)
+        && isValidId(d.advisorId)
+        && isStr(d.advisorName, 2, 120)
+        && isValidId(d.schoolId)
+        && isValidId(d.regionCode)
+        && isOptId(d, 'groupId')
+        && d.beforeOptions is list && d.beforeOptions.size() <= 25
+        && d.proposedOptions is list && d.proposedOptions.size() <= 25
+        && d.changes is list && d.changes.size() <= 25
+        && (d.changes.size() < 1 || (d.changes[0] is map && d.changes[0].keys().hasOnly(['type', 'summary']) && d.changes[0].type in ['add', 'remove', 'reorder', 'update'] && isStr(d.changes[0].summary, 1, 300)))
+        && isStr(d.reason, 5, 1000)
+        && isStr(d.advisorNote, 0, 1000)
+        && d.status in ['pending', 'accepted', 'rejected']
+        && isOptStr(d, 'studentResponseNote', 1000)
+        && d.createdAt is timestamp
+        && (!('respondedAt' in d) || d.respondedAt is timestamp);
+    }
+
+    function isValidDecisionHistory(d) {
+      return d.keys().hasAll([
+          'studentId', 'schoolId', 'regionCode', 'date', 'source',
+          'title', 'detail', 'actorId', 'actorName', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'studentId', 'schoolId', 'regionCode', 'date', 'source',
+          'title', 'detail', 'beforeSummary', 'afterSummary',
+          'actorId', 'actorName', 'createdAt'
+        ])
+        && isValidId(d.studentId)
+        && isValidId(d.schoolId)
+        && isValidId(d.regionCode)
+        && isIsoDate(d.date)
+        && d.source in ['manual', 'advisor_proposal', 'handbook_reflection']
+        && isStr(d.title, 1, 200)
+        && isStr(d.detail, 0, 1000)
+        && isOptStr(d, 'beforeSummary', 600)
+        && isOptStr(d, 'afterSummary', 600)
+        && isValidId(d.actorId)
+        && isStr(d.actorName, 1, 120)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidConfidenceRecord(d) {
+      return d.keys().hasAll([
+          'studentId', 'schoolId', 'regionCode', 'majorGroup', 'optionName',
+          'beforeScore', 'afterScore', 'learnedNote', 'hesitationNote',
+          'continueChoice', 'adjustWishChoice', 'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'studentId', 'schoolId', 'regionCode', 'entryId', 'entryQuestion',
+          'majorGroup', 'optionName', 'beforeScore', 'afterScore',
+          'learnedNote', 'hesitationNote', 'continueChoice', 'adjustWishChoice', 'createdAt'
+        ])
+        && isValidId(d.studentId)
+        && isValidId(d.schoolId)
+        && isValidId(d.regionCode)
+        && isOptId(d, 'entryId')
+        && isOptStr(d, 'entryQuestion', 300)
+        && d.majorGroup in allowedMajorGroups()
+        && isStr(d.optionName, 0, 200)
+        && isNumRange(d.beforeScore, 0, 10)
+        && isNumRange(d.afterScore, 0, 10)
+        && isStr(d.learnedNote, 0, 1000)
+        && isStr(d.hesitationNote, 0, 1000)
+        && isStr(d.continueChoice, 0, 120)
+        && isStr(d.adjustWishChoice, 0, 120)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidOperationalActivityLog(d) {
+      return d.keys().hasAll(['actorId', 'actorRole', 'action', 'targetType', 'targetId', 'summary', 'createdAt'])
+        && d.keys().hasOnly(['actorId', 'actorRole', 'action', 'targetType', 'targetId', 'summary', 'createdAt'])
+        && d.actorId == request.auth.uid
+        && d.actorRole == myUser().role
+        && d.action in [
+          'QUESTION_SUBMITTED', 'QUESTION_ANSWERED',
+          'PROPOSAL_CREATED', 'PROPOSAL_RESPONDED',
+          'HANDBOOK_SUBMITTED', 'HANDBOOK_REVIEWED',
+          'GROUP_JOINED', 'GROUP_LEFT'
+        ]
+        && isStr(d.targetType, 2, 40)
+        && isValidId(d.targetId)
+        && isStr(d.summary, 1, 300)
+        && d.createdAt == request.time;
+    }
+
+    // =====================================================================
+    // 3. SERVER-ONLY / TRUSTED COLLECTIONS
+    // =====================================================================
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false; // Chỉ Firebase Console / Server Admin SDK
+    }
+
+    match /coordinatorScopes/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false; // Chỉ Server tin cậy (đồng thời ghi securityAuditLogs)
+    }
+
+    match /securityAuditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false; // Tuyệt đối cấm client tạo/sửa/xóa
+    }
+
+    match /privateAccessGrants/{grantId} {
+      allow get: if isValidId(grantId) && isActive() && (
+        isAdmin() || existing().studentUid == request.auth.uid
+      );
+      allow list: if isAdmin() || (isStudent() && existing().studentUid == request.auth.uid);
+      allow write: if false; // Chỉ Server tin cậy cấp/thu hồi
+    }
+
+    match /advisorAssignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && isActive() && (
+        isAdmin()
+        || existing().advisorId == request.auth.uid
+        || existing().studentId == request.auth.uid
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || (isAdvisor() && existing().advisorId == request.auth.uid)
+        || (isStudent() && existing().studentId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+      allow write: if false; // Phân công đi qua Server tin cậy (ghi securityAuditLogs)
+    }
+
+    match /studentMetrics/{uid} {
+      allow get: if isValidId(uid) && isActive() && (
+        isOwner(uid)
+        || isAssignedAdvisor(uid)
+        || inCoordScope(existing().schoolId, existing().regionCode)
+        || isAdmin()
+      );
+      allow list: if isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode);
+      allow write: if false; // Chỉ Server tin cậy (/api/metrics/recompute) ghi
+    }
+
+    // =====================================================================
+    // 4. /users/{uid} & SUBCOLLECTIONS (PII ISOLATED)
+    // =====================================================================
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (
+        isOwner(uid)
+        || isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      // CHỈ HỌC SINH (student) ĐƯỢC TỰ ĐĂNG KÝ QUA CLIENT
+      // Advisor / Coordinator / Admin bắt buộc cấp quyền qua quy trình Server tin cậy
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isVerified()
+        && isValidUser(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'student'
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Owner chỉ sửa thông tin cá nhân cơ bản; KHÓA role, status, schoolId, regionCode, email, uid, createdAt
+      allow update: if isValidId(uid)
+        && isValidUser(incoming(), uid)
+        && isOwner(uid)
+        && isActive()
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().status == existing().status
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'lastLoginAt', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /handbookFavorites/{entryId} {
+        allow get: if isValidId(uid) && isValidId(entryId) && isOwner(uid) && isActive();
+        allow list: if isValidId(uid) && isOwner(uid) && isActive();
+        allow create: if isValidId(uid) && isValidId(entryId)
+          && isOwner(uid) && isActive()
+          && isValidHandbookFavorite(incoming(), uid, entryId)
+          && incoming().savedAt == request.time
+          && exists(/databases/$(database)/documents/handbookEntries/$(entryId));
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(entryId) && isOwner(uid) && isActive();
+      }
+
+      match /migrationMeta/{metaId} {
+        allow get: if isValidId(uid) && isValidId(metaId) && (isOwner(uid) || isAdmin()) && isActive();
+        allow list: if isValidId(uid) && isAdmin();
+        allow create: if isValidId(uid) && metaId == 'localV1'
+          && isOwner(uid) && isStudent()
+          && isValidMigrationMeta(incoming(), uid)
+          && incoming().migratedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(uid) && isValidId(notifId) && (isOwner(uid) || isAdmin());
+        allow list: if isValidId(uid) && (isOwner(uid) || isAdmin());
+
+        allow create: if isValidId(uid) && isValidId(notifId)
+          && isActive()
+          && isValidNotification(incoming(), uid)
+          && incoming().senderId == request.auth.uid
+          && incoming().senderRole == myUser().role
+          && incoming().read == false
+          && incoming().createdAt == request.time
+          && (
+            (isAdvisor()
+              && exists(assignPath(request.auth.uid, uid))
+              && incoming().type in ['proposal', 'answer', 'message'])
+            ||
+            (isCoordinator()
+              && exists(userPath(uid))
+              && inCoordScope(get(userPath(uid)).data.schoolId, get(userPath(uid)).data.regionCode)
+              && incoming().type in ['assignment', 'group', 'handbook', 'announcement'])
+            ||
+            (isStudent()
+              && exists(assignPath(uid, request.auth.uid))
+              && incoming().type == 'question')
+          );
+
+        allow update: if isValidId(uid) && isValidId(notifId)
+          && isOwner(uid) && isActive()
+          && isValidNotification(incoming(), uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          && incoming().read is bool;
+
+        allow delete: if isValidId(uid) && isValidId(notifId) && isOwner(uid) && isActive();
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. /advisorProfiles (Non-PII Directory) & /studentProfiles (User-entered)
+    // ---------------------------------------------------------------------
+    match /advisorProfiles/{uid} {
+      allow get, list: if isActive();
+      // Tạo mới hồ sơ cố vấn thực hiện qua Server tin cậy khi cấp quyền Advisor
+      allow create: if false;
+      allow update: if isValidId(uid)
+        && isValidAdvisorProfile(incoming(), uid)
+        && isOwner(uid) && isAdvisor()
+        && incoming().userId == existing().userId
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'university', 'major', 'graduationYear', 'bio', 'majorGroups', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /studentProfiles/{uid} {
+      allow get: if isValidId(uid) && isActive() && (
+        isOwner(uid)
+        || isAssignedAdvisor(uid)
+        || inCoordScope(existing().schoolId, existing().regionCode)
+        || isAdmin()
+      );
+      // Advisor KHÔNG được list toàn bảng (dùng advisorAssignments rồi getDoc từng HS)
+      allow list: if isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(uid)
+        && isOwner(uid) && isStudent()
+        && isValidStudentProfile(incoming(), uid)
+        && incoming().schoolId == myUser().schoolId
+        && incoming().regionCode == myUser().regionCode
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isValidStudentProfile(incoming(), uid)
+        && isOwner(uid) && isStudent()
+        && incoming().userId == existing().userId
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'studentCode', 'grade', 'interestedMajorGroups',
+          'anonymizeInReport', 'journeyStartDate', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. /studentWorkspaces/{uid} & SUBCOLLECTIONS
+    // ---------------------------------------------------------------------
+    match /studentWorkspaces/{uid} {
+      allow get: if isValidId(uid) && isActive() && (
+        isOwner(uid)
+        || isAssignedAdvisor(uid)
+        || (isCoordinator()
+            && exists(studentProfilePath(uid))
+            && inCoordScope(get(studentProfilePath(uid)).data.schoolId, get(studentProfilePath(uid)).data.regionCode))
+        || isAdmin()
+      );
+      allow list: if false;
+
+      allow create: if isValidId(uid)
+        && isOwner(uid) && isStudent()
+        && isValidWorkspace(incoming(), uid)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isValidWorkspace(incoming(), uid)
+        && isOwner(uid) && isStudent()
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['academicProfile', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['interestedMethodCodes', 'customAdmissionMethods', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['criteriaConfig', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['selectedCompareIds', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['scoreCommitment', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /options/{optionId} {
+        allow get, list: if isValidId(uid) && isActive() && (
+          isOwner(uid)
+          || isAssignedAdvisor(uid)
+          || (isCoordinator()
+              && exists(studentProfilePath(uid))
+              && inCoordScope(get(studentProfilePath(uid)).data.schoolId, get(studentProfilePath(uid)).data.regionCode))
+          || isAdmin()
+        );
+        allow create: if isValidId(uid) && isValidId(optionId)
+          && isOwner(uid) && isStudent()
+          && isValidOption(incoming(), uid)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && isValidId(optionId)
+          && isValidOption(incoming(), uid)
+          && isOwner(uid) && isStudent()
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(uid) && isValidId(optionId)
+          && isOwner(uid) && isStudent();
+      }
+
+      match /testResults/{resultId} {
+        allow get, list: if isValidId(uid) && isActive() && (
+          isOwner(uid)
+          || isAssignedAdvisor(uid)
+          || (isCoordinator()
+              && exists(studentProfilePath(uid))
+              && inCoordScope(get(studentProfilePath(uid)).data.schoolId, get(studentProfilePath(uid)).data.regionCode))
+          || isAdmin()
+        );
+        allow create: if isValidId(uid) && isValidId(resultId)
+          && isOwner(uid) && isStudent()
+          && isValidTestResult(incoming(), uid)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false; // Bảo toàn lịch sử đánh giá
+      }
+
+      match /activities/{activityId} {
+        allow get, list: if isValidId(uid) && isActive() && (
+          isOwner(uid)
+          || (isCoordinator()
+              && exists(studentProfilePath(uid))
+              && inCoordScope(get(studentProfilePath(uid)).data.schoolId, get(studentProfilePath(uid)).data.regionCode))
+          || isAdmin()
+        );
+        allow create: if isValidId(uid) && isValidId(activityId)
+          && isOwner(uid) && isStudent()
+          && isValidPersonalActivity(incoming(), uid)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // RIÊNG TƯ: Nhật ký cá nhân — Cấm Advisor/Coordinator; Admin cần Break-Glass Grant còn hạn
+      match /journals/{journalId} {
+        allow get, list: if isValidId(uid) && (
+          (isOwner(uid) && isActive()) || hasValidPrivateGrant(uid)
+        );
+        allow create: if isValidId(uid) && isValidId(journalId)
+          && isOwner(uid) && isStudent()
+          && isValidJournal(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && isValidId(journalId)
+          && isValidJournal(incoming(), uid)
+          && isOwner(uid) && isStudent()
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(uid) && isValidId(journalId)
+          && isOwner(uid) && isStudent();
+      }
+
+      // RIÊNG TƯ: Hội thoại Trợ lý AI — Cấm Advisor/Coordinator; Admin cần Break-Glass Grant còn hạn
+      match /aiMessages/{messageId} {
+        allow get, list: if isValidId(uid) && (
+          (isOwner(uid) && isActive()) || hasValidPrivateGrant(uid)
+        );
+        allow create: if isValidId(uid) && isValidId(messageId)
+          && isOwner(uid) && isStudent()
+          && isValidAiMessage(incoming(), uid)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(messageId)
+          && isOwner(uid) && isStudent();
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. /consultationGroups/{groupId} & /members/{uid}
+    // ---------------------------------------------------------------------
+    match /consultationGroups/{groupId} {
+      allow get: if isValidId(groupId) && isActive() && (
+        isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode)
+        || (existing().schoolId == myUser().schoolId && existing().regionCode == myUser().regionCode)
+      );
+      allow list: if isAdmin()
+        || inCoordScope(existing().schoolId, existing().regionCode)
+        || (isActive() && existing().schoolId == myUser().schoolId && existing().regionCode == myUser().regionCode);
+
+      allow create: if isValidId(groupId)
+        && isValidConsultationGroup(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || inCoordScope(incoming().schoolId, incoming().regionCode));
+
+      allow update: if isValidId(groupId)
+        && isValidConsultationGroup(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || inCoordScope(existing().schoolId, existing().regionCode))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'majorGroup', 'description', 'targetStudentsMin', 'targetStudentsMax',
+          'targetAdvisorsMin', 'targetAdvisorsMax', 'status', 'faqs', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(groupId)
+        && (isAdmin() || inCoordScope(existing().schoolId, existing().regionCode));
+
+      match /members/{uid} {
+        allow get, list: if isValidId(groupId) && isActive() && exists(groupPath(groupId)) && (
+          isAdmin()
+          || inCoordScope(get(groupPath(groupId)).data.schoolId, get(groupPath(groupId)).data.regionCode)
+          || (get(groupPath(groupId)).data.schoolId == myUser().schoolId && get(groupPath(groupId)).data.regionCode == myUser().regionCode)
+        );
+        allow create: if isValidId(groupId) && isValidId(uid)
+          && isOwner(uid) && isActive()
+          && myUser().role in ['student', 'advisor']
+          && isValidGroupMember(incoming(), groupId, uid)
+          && incoming().roleInGroup == myUser().role
+          && incoming().joinedAt == request.time
+          && exists(groupPath(groupId))
+          && get(groupPath(groupId)).data.status == 'open'
+          && get(groupPath(groupId)).data.schoolId == myUser().schoolId
+          && get(groupPath(groupId)).data.regionCode == myUser().regionCode;
+        allow update: if false;
+        allow delete: if isValidId(groupId) && isValidId(uid) && (
+          (isOwner(uid) && isActive()) || isAdmin()
+        );
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. /questions, /handbookEntries, /recommendationRequests
+    // ---------------------------------------------------------------------
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && isActive() && (
+        isAdmin()
+        || existing().studentId == request.auth.uid
+        || isAssignedAdvisor(existing().studentId)
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || (isStudent() && existing().studentId == request.auth.uid)
+        || (isAdvisor() && existing().assignedAdvisorId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(questionId)
+        && isStudent()
+        && isValidQuestion(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().schoolId == myUser().schoolId
+        && incoming().regionCode == myUser().regionCode
+        && incoming().status == 'open'
+        && !('answer' in incoming())
+        && !('answeredBy' in incoming())
+        && (!('assignedAdvisorId' in incoming())
+            || incoming().assignedAdvisorId == ''
+            || exists(assignPath(incoming().assignedAdvisorId, request.auth.uid)))
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(questionId)
+        && isValidQuestion(incoming())
+        && existing().status == 'open' // Terminal state lock sau khi đã trả lời
+        && incoming().status == 'answered'
+        && incoming().studentId == existing().studentId
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().answeredBy == request.auth.uid
+        && incoming().answeredAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'answeredByName', 'answeredAt'])
+        && isStr(incoming().answer, 1, 4000)
+        && (isAdmin()
+            || isAssignedAdvisor(existing().studentId)
+            || inCoordScope(existing().schoolId, existing().regionCode));
+
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    match /handbookEntries/{entryId} {
+      allow get: if isValidId(entryId) && isActive() && (
+        existing().status == 'published'
+        || existing().authorId == request.auth.uid
+        || inCoordScope(existing().schoolId, existing().regionCode)
+        || isAdmin()
+      );
+      allow list: if isAdmin()
+        || (isActive() && existing().status == 'published')
+        || (isAdvisor() && existing().authorId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(entryId)
+        && isValidHandbookEntry(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          (isAdvisor() && incoming().status == 'pending'
+            && incoming().schoolId == myUser().schoolId
+            && incoming().regionCode == myUser().regionCode)
+          || (inCoordScope(incoming().schoolId, incoming().regionCode)
+            && incoming().status in ['pending', 'published'])
+          || isAdmin()
+        );
+
+      allow update: if isValidId(entryId)
+        && isValidHandbookEntry(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'publishedAt']))
+          || (inCoordScope(existing().schoolId, existing().regionCode)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'publishedAt']))
+          || (isAdvisor() && existing().authorId == request.auth.uid && existing().status == 'pending'
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['question', 'answer', 'topic', 'university', 'major', 'cohortOrYear']))
+        );
+
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    match /recommendationRequests/{requestId} {
+      allow get: if isValidId(requestId) && isActive() && (
+        isAdmin()
+        || existing().studentId == request.auth.uid
+        || existing().advisorId == request.auth.uid
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || (isStudent() && existing().studentId == request.auth.uid)
+        || (isAdvisor() && existing().advisorId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(requestId)
+        && isAdvisor()
+        && isValidRecommendationRequest(incoming())
+        && incoming().advisorId == request.auth.uid
+        && isAssignedAdvisor(incoming().studentId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isValidRecommendationRequest(incoming())
+        && existing().status == 'pending' // Terminal state lock
+        && existing().studentId == request.auth.uid
+        && isStudent()
+        && incoming().studentId == existing().studentId
+        && incoming().advisorId == existing().advisorId
+        && incoming().schoolId == existing().schoolId
+        && incoming().regionCode == existing().regionCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().status in ['accepted', 'rejected']
+        && incoming().respondedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'studentResponseNote', 'respondedAt']);
+
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. /decisionHistory, /confidenceRecords, /activityLogs
+    // ---------------------------------------------------------------------
+    match /decisionHistory/{recordId} {
+      allow get: if isValidId(recordId) && isActive() && (
+        isAdmin()
+        || existing().studentId == request.auth.uid
+        || isAssignedAdvisor(existing().studentId)
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || (isStudent() && existing().studentId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(recordId)
+        && isStudent()
+        && isValidDecisionHistory(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().actorId == request.auth.uid
+        && incoming().schoolId == myUser().schoolId
+        && incoming().regionCode == myUser().regionCode
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false; // Append-only
+    }
+
+    match /confidenceRecords/{recordId} {
+      allow get: if isValidId(recordId) && isActive() && (
+        isAdmin()
+        || existing().studentId == request.auth.uid
+        || isAssignedAdvisor(existing().studentId)
+        || inCoordScope(existing().schoolId, existing().regionCode)
+      );
+      allow list: if isAdmin()
+        || (isStudent() && existing().studentId == request.auth.uid)
+        || inCoordScope(existing().schoolId, existing().regionCode);
+
+      allow create: if isValidId(recordId)
+        && isStudent()
+        && isValidConfidenceRecord(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().schoolId == myUser().schoolId
+        && incoming().regionCode == myUser().regionCode
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false; // Append-only
+    }
+
+    match /activityLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isActive()
+        && isValidOperationalActivityLog(incoming());
+      allow update, delete: if false; // Append-only
+    }
+  }
+}
